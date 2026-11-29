@@ -1,0 +1,110 @@
+[
+  {
+    "view": "assembly-02",
+    "plan": "02_1000442365_console_mast_PLANO.pdf",
+    "bom": "02_1000442365_console_mast_BOM.pdf",
+    "references": 3
+  },
+  {
+    "view": "assembly-03",
+    "plan": "03_1000434949_Arm_Res_left_PLANO.pdf",
+    "bom": "03_1000434949_Arm_Res_left_BOM.pdf",
+    "references": 4
+  },
+  {
+    "view": "assembly-04",
+    "plan": "04_1000434953_Arm_Rest_right_PLANO.pdf",
+    "bom": "04_1000434953_Arm_Rest_right_BOM.pdf",
+    "references": 4
+  },
+  {
+    "view": "assembly-05",
+    "plan": "05_1000435288_E-port_Fixing_Plate_PLANO.pdf",
+    "bom": "05_1000435288_E-port_Fixing_Plate_BOM.pdf",
+    "references": 8
+  },
+  {
+    "view": "assembly-07",
+    "plan": "07_1000229943_shield_left_PLANO.pdf",
+    "bom": "07_1000229943_shield_left_BOM.pdf",
+    "references": 6
+  },
+  {
+    "view": "assembly-08",
+    "plan": "08_1000229944_shield_right_PLANO.pdf",
+    "bom": "08_1000229944_shield_right_BOM.pdf",
+    "references": 6
+  },
+  {
+    "view": "assembly-10",
+    "plan": "10_1000212922_Sprocket_front_PLANO.pdf",
+    "bom": "10_1000212922_Sprocket_front_BOM.pdf",
+    "references": 2
+  },
+  {
+    "view": "assembly-11",
+    "plan": "11_1000212923_Sprocket_back_PLANO.pdf",
+    "bom": "11_1000212923_Sprocket_back_BOM.pdf",
+    "references": 2
+  },
+  {
+    "view": "assembly-12",
+    "plan": "12_1000514301_Transmission_system_Set_PLANO.pdf",
+    "bom": "12_1000514301_Transmission_system_Set_BOM.pdf",
+    "references": 43
+  },
+  {
+    "view": "assembly-15",
+    "plan": "15_1000400243_Adjustment_set_Transmission_system_PLANO.pdf",
+    "bom": "15_1000400243_Adjustment_set_Transmission_system_BOM.pdf",
+    "references": 4
+  },
+  {
+    "view": "assembly-16",
+    "plan": "16_1000400045_Safety_Switch_Set_PLANO.pdf",
+    "bom": "16_1000400045_Safety_Switch_Set_BOM.pdf",
+    "references": 7
+  },
+  {
+    "view": "assembly-21",
+    "plan": "21_1000212516_Pully_Set_PLANO.pdf",
+    "bom": "21_1000212516_Pully_Set_BOM.pdf",
+    "references": 3
+  },
+  {
+    "view": "assembly-22",
+    "plan": "22_1000505163_Fly_Wheel_Set_PLANO.pdf",
+    "bom": "22_1000505163_Fly_Wheel_Set_BOM.pdf",
+    "references": 5
+  },
+  {
+    "view": "assembly-23",
+    "plan": "23_1000217719_Idler_Set_PLANO.pdf",
+    "bom": "23_1000217719_Idler_Set_BOM.pdf",
+    "references": 6
+  },
+  {
+    "view": "assembly-24",
+    "plan": "24_1000445353_Poly-V_Pulley_Set_PLANO.pdf",
+    "bom": "24_1000445353_Poly-V_Pulley_Set_BOM.pdf",
+    "references": 4
+  },
+  {
+    "view": "assembly-57",
+    "plan": "57_1000437106_Hand_Pulse_left_PLANO.pdf",
+    "bom": "57_1000437106_Hand_Pulse_left_BOM.pdf",
+    "references": 6
+  },
+  {
+    "view": "assembly-58",
+    "plan": "58_1000443649_Hand_Pulse_right_PLANO.pdf",
+    "bom": "58_1000443649_Hand_Pulse_right_BOM.pdf",
+    "references": 6
+  },
+  {
+    "view": "general",
+    "plan": "MCS2937-00_PLANO.pdf",
+    "bom": "Multi-level Service BOM.pdf",
+    "references": 157
+  }
+]

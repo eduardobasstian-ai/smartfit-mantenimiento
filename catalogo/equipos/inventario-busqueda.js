@@ -10,7 +10,7 @@ window.createCatalogEquipmentSearch = () => {
         if(saved){resolve(saved);return;}
         const script=document.createElement('script');
         script.async=true;
-        script.src=`catalogo-assets/busqueda/${brand}.js?v=20261127-archivo1`;
+        script.src=`catalogo-assets/busqueda/${brand}.js?v=20261129-matrix1`;
         script.onload=()=>{
           script.remove();
           const data=window.catalogEquipmentSearchData?.[brand];

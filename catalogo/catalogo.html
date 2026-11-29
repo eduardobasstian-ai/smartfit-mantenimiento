@@ -227,9 +227,9 @@
     <dialog class="ref-dialog" id="referenceDialog" aria-labelledby="referenceTitle"><form id="referenceForm"><h2 id="referenceTitle">Agregar referencia</h2><p>Ingresa los datos de la pieza. Luego podrás ubicar su marcador manualmente en el plano.</p><div class="ref-fields"><label>Item No. *<input name="item" required maxlength="32" autocomplete="off" placeholder="Ej.: R31"></label><label>Reference No.<input name="reference" maxlength="80" autocomplete="off"></label><label>SAP Parts No.<input name="sap" maxlength="80" autocomplete="off"></label><label>Cantidad en plano *<input name="qty" type="number" min="1" max="999" value="1" required></label><label class="wide">Description<textarea name="description" maxlength="500" placeholder="Descripción de la pieza"></textarea></label></div><div class="ref-actions"><button class="btn" id="closeReferenceDialog" type="button">Cancelar</button><button class="btn primary" type="submit">Continuar al plano</button></div></form></dialog>
     <dialog class="ref-dialog" id="bomPlacementDialog" aria-labelledby="bomPlacementTitle"><form id="bomPlacementForm"><h2 id="bomPlacementTitle">Agregar referencias al plano</h2><p>Busca una pieza ya registrada en el BOM que todavía no tenga marcador en esta vista. Indica cuántas unidades quieres ubicar.</p><label class="bom-search-label">Buscar por código, referencia o descripción<input id="bomSearch" type="search" autocomplete="off" placeholder="Ej.: B52, SAP o descripción"></label><div class="bom-results" id="bomResults" role="listbox" aria-label="Referencias sin marcador"></div><div class="ref-fields bom-quantity"><label>Cantidad de marcadores<input id="bomQuantity" type="number" min="1" max="99" value="1" required></label><p id="bomSelectedSummary" class="fine">Selecciona una referencia de la lista.</p></div><div class="ref-actions"><button class="btn" id="closeBomPlacement" type="button">Cancelar</button><button class="btn primary" id="createBomMarkers" type="submit" disabled>Crear marcadores</button></div></form></dialog>
   </div>
-  <script src="catalogo-assets/manuales/datos.js?v=por-equipo-1"></script>
+  <script src="catalogo-assets/manuales/datos.js?v=20261129-matrix1"></script>
   <script src="equipos/catalogo-datos.js?v=20261127-perf2"></script>
-  <script src="equipos/nombres.js"></script>
+  <script src="equipos/nombres.js?v=20261129-matrix1"></script>
   <script src="equipos/sincronizacion.js?v=20261128-permisos1"></script>
   <script src="equipos/catalogo-nombres.js?v=20261127-marca1"></script>
   <script src="equipos/catalogo-locales.js?v=aviso-flotante-1"></script>
@@ -296,9 +296,9 @@
       </div>
     </form>
   </dialog>
-  <script src="equipos/fotos-mantencion.js?v=miniaturas-1"></script>
-  <script src="equipos/equipos.js?v=20261128-permisos1"></script>
-  <script src="supabase-auth.js?v=catalog-session-v1"></script>
+  <script src="equipos/fotos-mantencion.js?v=20261129-matrix1"></script>
+  <script src="equipos/equipos.js?v=20261129-matrix1"></script>
+  <script src="supabase-auth.js?v=20261129-session-idb1"></script>
   <script id="catalogAuthController">
     (() => {
       "use strict";
@@ -318,11 +318,7 @@
       let restoreTimer;
 
       function readSession() {
-        try {
-          return JSON.parse(localStorage.getItem(AUTH_KEY) || "null");
-        } catch {
-          return null;
-        }
+        return window.SmartFitSupabaseAuth.readSession();
       }
 
       function rejectedSession(message) {
@@ -335,8 +331,9 @@
       }
       function clearAuth() {
         clearTimeout(restoreTimer);
-        window.SmartFitSupabaseAuth?.clearSession();
-        sessionStorage.removeItem(CATALOG_USER_KEY);
+        const cleared = window.SmartFitSupabaseAuth.clearSession();
+        try { sessionStorage.removeItem(CATALOG_USER_KEY); } catch (_) {}
+        return cleared;
       }
       function displayCatalog(profile) {
         window.CatalogSync.connect({
@@ -392,7 +389,7 @@
         return profile && profile.active === true && ALLOWED_ROLES.has(String(profile.role || "").trim().toLocaleLowerCase("es"));
       }
       async function renewSession() {
-        const auth = readSession();
+        const auth = await readSession();
         if (!auth?.refresh_token) throw rejectedSession("Inicia sesión para continuar.");
         const expiresAt = Number(auth.expires_at || 0) * 1000;
         if (expiresAt && expiresAt > Date.now() + 60000) return auth;
@@ -404,17 +401,17 @@
             body: JSON.stringify({ refresh_token: auth.refresh_token })
           });
         } catch (error) {
-          const current = readSession();
+          const current = await readSession();
           if (current?.refresh_token && current.refresh_token !== auth.refresh_token) return current;
           if ([400, 401, 403].includes(error.status)) {
             throw rejectedSession("Supabase cerró la sesión. Vuelve a ingresar.");
           }
           throw error;
         }
-        const current = readSession();
+        const current = await readSession();
         if (!current) throw new Error("La sesión se cerró durante la renovación.");
         if (current.refresh_token !== auth.refresh_token) return current;
-        localStorage.setItem(AUTH_KEY, JSON.stringify(renewed));
+        await window.SmartFitSupabaseAuth.saveSession(renewed);
         return renewed;
       }
       function refreshIfNeeded() {
@@ -449,7 +446,6 @@
           catalogRole = 'bodega';
         }
         const safeProfile = { authId: profile.id, name: profile.full_name, username: profile.username, role: catalogRole, active: profile.active };
-        sessionStorage.setItem(CATALOG_USER_KEY, JSON.stringify(safeProfile));
         return safeProfile;
       }
 
@@ -491,9 +487,9 @@
 
       $("catalogLogout").addEventListener("click", async () => {
         const button = $("catalogLogout");
-        const auth = readSession();
+        const auth = await readSession();
         button.disabled = true;
-        clearAuth();
+        await clearAuth();
         displayLogin();
         $("catalogUsername").value = "";
         $("catalogPassword").value = "";
@@ -507,13 +503,13 @@
       });
 
       async function restoreSession() {
-        if (!readSession()) {
+        if (!await readSession()) {
           displayLogin();
           return;
         }
         try {
           const profile = await validateAndGetProfile();
-          if (readSession()) displayCatalog(profile);
+          if (await readSession()) displayCatalog(profile);
         } catch (error) {
           if (error.invalidSession || error.status === 401) {
             clearAuth();
@@ -524,11 +520,15 @@
           restoreTimer = setTimeout(restoreSession, 5000);
         }
       }
-      window.addEventListener("storage", event => {
-        if (event.key === AUTH_KEY && !event.newValue) {
+      async function checkSignOut() {
+        if (!await readSession()) {
           clearTimeout(restoreTimer);
           displayLogin();
         }
+      }
+      window.addEventListener('catalog-auth-signout', checkSignOut);
+      window.addEventListener("storage", event => {
+        if (event.key === AUTH_KEY && !event.newValue) checkSignOut();
       });
       restoreSession();
     })();

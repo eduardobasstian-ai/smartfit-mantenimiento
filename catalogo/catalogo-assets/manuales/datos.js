@@ -62,5 +62,7 @@ window.catalogManuals = [
   {"id":"lifefitness-sosr","brand":"lifefitness","name":"Rack de sentadilla","model":"SOSR","manual":"marcas/life_fitness/Rack_de_sentadilla_SOSR/SOSR_plano_BOM.pdf","revision":"408d0f07a9ef"},
   {"id":"lifefitness-ss-rw","brand":"lifefitness","name":"Remo","model":"SS-RW","manual":"marcas/life_fitness/Remo_SS-RW/SS-RW_plano_BOM.pdf","revision":"94c695f54c16"},
   {"id":"lifefitness-ssm","brand":"lifefitness","name":"Smith","model":"SSM","manual":"marcas/life_fitness/Smith_SSM/SSM_plano_BOM.pdf","revision":"bc4a181566ba"},
-  {"id":"lifefitness-int-trd-integrity-sl","brand":"lifefitness","name":"Trotadora Integrity SL","model":"INT-TRD","manual":"marcas/life_fitness/Trotadora_INT-TRD_Integrity_SL/INT-TRD_Integrity_SL_plano_BOM.pdf","revision":"847f94b8d581"}
+  {"id":"lifefitness-int-trd-integrity-sl","brand":"lifefitness","name":"Trotadora Integrity SL","model":"INT-TRD","manual":"marcas/life_fitness/Trotadora_INT-TRD_Integrity_SL/INT-TRD_Integrity_SL_plano_BOM.pdf","revision":"847f94b8d581"},
+  {"id":"matrix-c-es-f","brand":"matrix","name":"Escaladora","model":"C-ES-F","manual":"marcas/matrix/Escaladora_C_ES_F_PCS34I-MCS2937-00/MCS2937-00_PLANO.pdf","revision":"fd5a8c539f97"},
+  {"id":"matrix-led-endurance","brand":"matrix","name":"Consola LED Endurance","model":"LED-C","manual":"marcas/matrix/LED_Consola_for_Endurance_series/MTM1178-00_PLANO.pdf","imageKind":"plan","revision":"f2d1f6623912"}
 ];

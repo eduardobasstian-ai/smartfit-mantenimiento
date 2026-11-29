@@ -1,6 +1,8 @@
 // Fotos por marca y modelo tomadas de EQU/other-catalogs.js de Mantencion.
 // MJ4 de ambas marcas usa la foto oficial de Life Fitness.
 window.catalogMaintenancePhotos = {
+  "matrix-c-es-f": "catalogo-assets/fotos-equipos/matrix-c-es-f.webp",
+  "matrix-led-endurance": "catalogo-assets/fotos-equipos/matrix-led-endurance.webp",
   "hammer-strength-hs-adc": "https://www.lifefitness.cl/cdn/shop/products/hammer-strength-assist-dip-chin.jpg?v=1706553459&width=1200",
   "hammer-strength-hs-be": "https://www.lifefitness.cl/cdn/shop/products/hammer-strength-back-extension.jpg?v=1706553483&width=1200",
   "hammer-strength-hs-bc": "https://www.lifefitness.cl/cdn/shop/products/hammer-strength-biceps-curl-hammer-select.jpg?v=1706553476&width=1200",

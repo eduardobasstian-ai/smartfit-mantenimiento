@@ -1,0 +1,32 @@
+[
+  {
+    "view": "assembly-01",
+    "plan": "01_1000433855_Console_set_Semi-Assy_PLANO.pdf",
+    "bom": "01_1000433855_Console_set_Semi-Assy_BOM.pdf",
+    "references": 42
+  },
+  {
+    "view": "assembly-02",
+    "plan": "02_1000433856_Overlay_set_English_PLANO.pdf",
+    "bom": "02_1000433856_Overlay_set_English_BOM.pdf",
+    "references": 4
+  },
+  {
+    "view": "assembly-03",
+    "plan": "03_1000467555_Earphone_Cover_Set_console_PLANO.pdf",
+    "bom": "03_1000467555_Earphone_Cover_Set_console_BOM.pdf",
+    "references": 3
+  },
+  {
+    "view": "assembly-04",
+    "plan": "04_1000468290_Console_Face_Cover_Set_PLANO.pdf",
+    "bom": "04_1000468290_Console_Face_Cover_Set_BOM.pdf",
+    "references": 7
+  },
+  {
+    "view": "general",
+    "plan": "MTM1178-00_PLANO.pdf",
+    "bom": "Multi-level Service BOM.pdf",
+    "references": 6
+  }
+]

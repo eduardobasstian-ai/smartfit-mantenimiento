@@ -4,6 +4,8 @@
     return [key, bilingual ? values : values[0]];
   }));
   const equipment = dictionary(`
+CESF|Escaladora|ClimbMill
+LEDC|Consola LED Endurance|Endurance LED Console
 HSABC|Abdominal|Abdominal Crunch
 HSADC|Fondos y dominadas asistidos|Assisted Dip & Chin
 HSBE|Extensión de espalda|Back Extension
@@ -348,6 +350,7 @@ SWING ARM SET|Conjunto del brazo oscilante
   };
 
   window.catalogViewName = (view, heading = false) => {
+    if (view.labelEn || view.titleEn) return { es:heading ? view.title : view.label, en:heading ? view.titleEn : view.labelEn };
     const label = heading ? view.title : view.label;
     if (/^p\d+$/.test(view.id)) {
       if (/^Página \d+$/.test(view.title)) return { es: view.title, en: "Page " + view.label };

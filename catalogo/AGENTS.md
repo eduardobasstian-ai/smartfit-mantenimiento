@@ -3,6 +3,7 @@
 - En pruebas con navegador, establecer `window.__SMARTFIT_AUTOMATED_TEST__ = true` mediante `page.addInitScript` antes de navegar y bloquear el envío a Sentry. Algunos navegadores de prueba no exponen `navigator.webdriver`. Los fallos de las pruebas se registran en su resultado, sin generar avisos de producción. El uso normal de archivos locales se monitoriza en `development`; web publicada y ejecutable, en `production`.
 
 - Prioriza la respuesta inmediata al abrir Equipos, Inventario o un plano. Muestra primero la vista y los datos disponibles. Carga los recursos adicionales en segundo plano o al solicitarlos.
+- Guardar y leer sesiones únicamente mediante `SmartFitSupabaseAuth.saveSession/readSession/clearSession`. La persistencia principal está en IndexedDB; `localStorage` se conserva como compatibilidad. No escribir tokens directamente desde vistas ni borrar fotos, nombres o inventario para liberar cuota. Comprobar acceso, renovación, recarga y cierre entre pestañas con almacenamiento lleno.
 - Mantén el índice inicial liviano. Guarda el despiece, las referencias y los marcadores en el archivo de datos de cada equipo. Actualiza su revisión en el índice si cambian. Carga solo la imagen del plano activo.
 - En Inventario, muestra primero los registros guardados y prepara las referencias únicamente de los equipos vinculados o seleccionados. Reutiliza los índices mientras sus datos sigan vigentes.
 - Antes de dar por terminado un cambio, comprueba los recursos que descarga la vista inicial, la apertura de un plano y la búsqueda de repuestos en Inventario.

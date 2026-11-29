@@ -46,13 +46,13 @@
       model: "HS-ABC",
       image: "https://www.lifefitness.cl/cdn/shop/products/hammer-strength-abdominal-crunch.jpg?v=1706553479&width=1200",
     },
-    ...window.catalogManuals.map(({ id, brand, name, model }) => ({
-      id, brand, name, model, image: window.catalogMaintenancePhotos[id],
+    ...window.catalogManuals.map(({ id, brand, name, model, imageKind }) => ({
+      id, brand, name, model, imageKind, image: window.catalogMaintenancePhotos[id],
     })),
   ];
   const modelsById = new Map(models.map(model => [model.id, model]));
   const localThumbnails = new Set([
-    "rt-g2", "t600x-sf", "e-es-f", "hammer-strength-ssm", "lifefitness-cmdap", "lifefitness-ssm", "mj4",
+    "rt-g2", "t600x-sf", "e-es-f", "hammer-strength-ssm", "lifefitness-cmdap", "lifefitness-ssm", "mj4", "matrix-c-es-f", "matrix-led-endurance",
   ]);
   const thumbnailHosts = new Set(["www.lifefitness.cl", "shop.lifefitness.com"]);
 
@@ -163,7 +163,7 @@
       <article class="equipment-card equipment-model-card">
         <button class="equipment-thumbnail" data-equipment-photo="${model.id}" type="button" aria-label="Ampliar imagen de ${label.es} ${model.model}">
           <img ${photoSources(model)} alt="${label.es} ${model.model}" width="240" height="240" loading="lazy" decoding="async">
-          <span>Ampliar imagen</span>
+          <span>${model.imageKind === 'plan' ? 'Ampliar plano' : 'Ampliar imagen'}</span>
         </button>
         <div class="equipment-model-info">
           <strong>${label.es}</strong>

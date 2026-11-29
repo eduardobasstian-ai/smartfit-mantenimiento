@@ -28,6 +28,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas de sesión de Pedidos.' }
           node scripts/verificar-telemetria-catalogo.cjs
           if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas de telemetría.' }
+          node scripts/verificar-matrix-nuevos.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas de los nuevos equipos Matrix.' }
       - run: npm ci
         working-directory: catalogo-desktop
       - run: npm run build

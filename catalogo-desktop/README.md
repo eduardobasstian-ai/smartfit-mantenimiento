@@ -2,7 +2,7 @@
 
 La beta usa Electron y se distribuye mediante un instalador NSIS para Windows x64.
 
-Ejecuta `npm ci` y después `npm run build` en esta carpeta. El instalador queda en `dist/Catalogo-SmartFit-Beta-0.1.13-beta.1-Setup.exe`.
+Ejecuta `npm ci` y después `npm run build` en esta carpeta. El instalador queda en `dist/Catalogo-SmartFit-Beta-0.1.14-beta.1-Setup.exe`.
 
 El paquete incluye el catálogo local, sus planos, marcadores y miniaturas. El acceso a Supabase y las fotografías externas requiere conexión.
 
@@ -41,3 +41,7 @@ Las versiones 0.1.11 y anteriores requieren instalar manualmente esta versión u
 Para publicar una versión siguiente: incrementar version en package.json y package-lock.json, ejecutar npm run test:updates, confirmar los cambios y subir una etiqueta v seguida exactamente de la versión (por ejemplo v0.1.13-beta.1). El flujo catalogo-desktop-release.yml compila en Windows y publica el instalador, su blockmap, el manifiesto beta.yml y SHA-256. La versión permanece como borrador hasta que están todos los archivos. No cambiar un instalador ya publicado sin incrementar versión. El mismo identificador de aplicación y perfil se conserva entre versiones.
 
 La beta 0.1.13 incorpora la ventana Pedidos vacía, filtros de sedes/técnicos autorizados por sesión, acceso de consulta de Bodega y el botón Volver a marcas alineado a la derecha en Inventario. Las pruebas automáticas del catálogo no envían eventos a Sentry; el uso normal local se identifica como development y la web y el ejecutable como production. No incluye el prototipo pendiente de bloqueo de edición.
+
+La beta 0.1.14 incorpora Escaladora Matrix C-ES-F (18 vistas y 276 filas de BOM) y Consola LED Endurance LED-C (5 vistas y 62 filas), con miniaturas, planos WebP sin pérdida, marcadores e índice local de repuestos. Las referencias sin ubicación confirmada permanecen disponibles en el listado. La consola usa una previsualización del plano, identificada como tal; la escaladora reutiliza la fotografía de Mantenimiento.
+
+La sesión se guarda en IndexedDB mediante SmartFitSupabaseAuth y conserva compatibilidad con el formato anterior. No se borran fotos, nombres, marcadores ni inventario para liberar localStorage. La renovación usa el mismo almacén y el cierre se comunica entre pestañas. Se probó inicio, renovación, recarga y cierre con la cuota completa de localStorage y sessionStorage, usando sesiones simuladas en un contexto aislado. La prueba de navegador está en scripts/verificar-sesion-cuota.playwright.js; ejecutar desde una página del catálogo con la herramienta Playwright browser_run_code (filename). El prototipo de bloqueo de edición sigue excluido.
