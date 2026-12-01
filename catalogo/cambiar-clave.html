@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101116">
+  <title>Cambiar contrase�a | Cat�logo SmartFit</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101116;--panel:#191b22;--input:#111319;--line:#363943;--text:#f5f6f8;--muted:#a9afbd;--accent:#ffb51b;--error:#57232a;--success:#163b31}
+    *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#20232d 0,var(--bg) 58%);color:var(--text);font:15px/1.5 Arial,sans-serif;display:grid;place-items:center;padding:20px}
+    main{width:min(100%,520px);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(22px,6vw,34px);box-shadow:0 24px 80px #0005}h1{font-size:clamp(22px,5vw,27px);margin:0 0 8px}p{color:var(--muted);margin:0 0 22px}.field{display:grid;gap:8px;margin:18px 0}.field label{font-weight:700}.field input{width:100%;height:50px;background:var(--input);border:1px solid var(--line);border-radius:12px;padding:0 14px;color:var(--text);font:inherit}.field input:focus{outline:2px solid var(--accent);border-color:var(--accent)}.help{font-size:13px;color:var(--muted)}
+    .message{display:none;padding:12px 14px;border-radius:10px;margin:18px 0}.message.visible{display:block}.message.error{background:var(--error);border:1px solid #873b45;color:#ffd7da}.message.success{background:var(--success);border:1px solid #28664f;color:#c9ffe9}.actions{display:flex;gap:10px;margin-top:24px}.button{min-height:46px;border:1px solid var(--line);border-radius:11px;padding:11px 17px;background:#22252d;color:var(--text);font-weight:700;font-size:15px;cursor:pointer}.button.primary{background:var(--accent);color:#151515;border-color:var(--accent);flex:1}.button:disabled{opacity:.65;cursor:wait}.button:focus-visible{outline:2px solid white;outline-offset:3px}@media(max-width:460px){.actions{flex-direction:column}.button.primary{order:-1}}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Crea una contrase�a nueva</h1>
+    <p id="intro">Por seguridad, debes cambiar la clave provisoria para continuar al Cat�logo SmartFit.</p>
+    <form id="passwordForm" novalidate>
+      <div class="field"><label for="newPassword">Nueva contrase�a</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required><span class="help">Debe tener al menos 8 caracteres.</span></div>
+      <div class="field"><label for="confirmPassword">Confirmar contrase�a</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div id="message" class="message" role="status" aria-live="polite"></div>
+      <div class="actions"><button class="button" id="logoutButton" type="button">Cerrar sesi�n</button><button class="button primary" id="saveButton" type="submit">Guardar y continuar</button></div>
+    </form>
+  </main>
+  <script src="supabase-auth.js?v=20261201-password-change"></script>
+  <script>
+    (() => {
+      "use strict";
+      const URL = "https://acmcksmiqrfrxopceies.supabase.co";
+      const KEY = "sb_publishable_uWaLgff_Xc03iC68QpUUuQ_QkmCLLGy";
+      const USER_KEY = "smartfit.catalog.auth-user";
+      const $ = id => document.getElementById(id);
+      const form = $("passwordForm"), message = $("message"), save = $("saveButton");
+      let auth = null, profile = null;
+      const show = (kind, text) => { message.className = `message visible ${kind}`; message.textContent = text; };
+      async function request(path, options = {}) {
+        const response = await fetch(`${URL}${path}`, { ...options, cache: "no-store" });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.msg || data.message || data.error_description || data.error || "No se pudo validar la sesi�n.");
+        return data;
+      }
+      async function validSession() {
+        auth = await window.SmartFitSupabaseAuth.readSession();
+        if (!auth?.access_token || !auth?.refresh_token) { location.replace("catalogo.html"); return null; }
+        if (Number(auth.expires_at || 0) * 1000 <= Date.now() + 60000) {
+          const renewed = await request("/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: auth.refresh_token }) });
+          await window.SmartFitSupabaseAuth.saveSession(renewed);
+          auth = await window.SmartFitSupabaseAuth.readSession();
+        }
+        const user = await request("/auth/v1/user", { headers: { apikey: KEY, Authorization: `Bearer ${auth.access_token}` } });
+        const query = new URLSearchParams({ select: "id,full_name,username,password_change_required,active", id: `eq.${user.id}`, limit: "1" });
+        const rows = await request(`/rest/v1/profiles?${query}`, { headers: { apikey: KEY, Authorization: `Bearer ${auth.access_token}` } });
+        profile = Array.isArray(rows) ? rows[0] : null;
+        if (!profile?.active) throw new Error("La cuenta no tiene acceso activo.");
+        if (profile.password_change_required !== true) { location.replace("catalogo.html"); return null; }
+        $("intro").textContent = `Hola ${profile.full_name || profile.username || ""}. Cambia tu clave provisoria para continuar.`;
+        return auth;
+      }
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const password = $("newPassword").value, confirmation = $("confirmPassword").value;
+        if (password.length < 8) { show("error", "La contrase�a debe tener al menos 8 caracteres."); return; }
+        if (password !== confirmation) { show("error", "Las contrase�as no coinciden."); return; }
+        save.disabled = true;
+        try {
+          const session = await validSession();
+          if (!session || profile?.password_change_required !== true) return;
+          await request("/functions/v1/admin-manage-user", { method: "POST", headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" }, body: JSON.stringify({ operation: "change_own_password", password }) });
+          try { sessionStorage.setItem(USER_KEY, JSON.stringify({ authId: profile.id, name: profile.full_name, username: profile.username, passwordChangeRequired: false })); } catch (_) {}
+          $("newPassword").value = ""; $("confirmPassword").value = "";
+          show("success", "Contrase�a actualizada. Abriendo el Cat�logo.");
+          setTimeout(() => location.replace("catalogo.html"), 650);
+        } catch (error) { show("error", error.message || "No se pudo actualizar la contrase�a."); }
+        finally { save.disabled = false; }
+      });
+      $("logoutButton").addEventListener("click", async () => {
+        try { await window.SmartFitSupabaseAuth.clearSession(); } finally {
+          try { sessionStorage.removeItem(USER_KEY); } catch (_) {}
+          location.replace("catalogo.html");
+        }
+      });
+      validSession().catch(error => show("error", `${error.message} Cierra la sesi�n y vuelve a ingresar.`));
+    })();
+  </script>
+</body>
+</html>
+
