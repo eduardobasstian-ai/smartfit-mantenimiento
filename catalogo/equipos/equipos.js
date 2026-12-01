@@ -229,12 +229,6 @@
 
   function renderRoute(focusHeading = false) {
     const route = window.location.hash;
-    const warehouse = window.CatalogSync.role === 'bodega';
-    for (const link of [equipmentNav, inventoryNav, document.querySelector('.sidebar > button')]) link.hidden = warehouse;
-    if (warehouse && route !== '#pedidos' && route !== '#repuestos') {
-      history.replaceState(history.state, '', '#pedidos');
-      return renderRoute(focusHeading);
-    }
     const activeModel = modelsById.get(window.catalogModelId);
     const showingParts = route === `#equipos/${activeModel?.brand}/${activeModel?.id}` ||
       (window.catalogModelId === "t600x-sf" && route === "#repuestos/matrix/t600x-sf");

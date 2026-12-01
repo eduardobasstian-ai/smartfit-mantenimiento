@@ -35,7 +35,7 @@ window.createCatalogOrders = () => {
         controls.forEach(control => { control.disabled = false; });
         $('ordersScope').textContent = result.role === 'supervisor'
           ? 'Solo pedidos de tus sedes y técnicos asignados.'
-          : result.role === 'bodega' ? 'Bodega · Consulta de pedidos de todas las sedes y técnicos.'
+          : result.role === 'bodega' ? 'Bodega · Pedidos de todas las sedes y técnicos.'
           : 'Administrador · Pedidos de todas las sedes y técnicos.';
       } catch (_) {
         if (current === revision) $('ordersScope').textContent = 'No se pudo verificar el acceso a Pedidos. Vuelve a entrar a esta sección para reintentar.';
