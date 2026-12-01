@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  // Marcas de equipos del directorio de Mantención (admin-store.js).
+  // Marcas de equipos del directorio de Mantenci�n (admin-store.js).
   const brands = [
     ["matrix", "Matrix", "marcas/matrix/Matrix_Logo.jpg"],
     ["booty-builder", "Booty Builder", "marcas/booty_builder/Bb_Logo.png"],
@@ -29,13 +29,13 @@
       id: "t600x-sf",
       name: "Trotadora",
       model: "T600X SF",
-      // Misma foto de la T600X que usa Mantención en EQU/matrix-catalog.js.
+      // Misma foto de la T600X que usa Mantenci�n en EQU/matrix-catalog.js.
       image: "https://assets.jhtbrand.co/files/product/bbc3ced95b806ab71099b268ac8fc8b3130b91fb/",
     },
     {
       brand: "matrix",
       id: "e-es-f",
-      name: "Elíptica",
+      name: "El�ptica",
       model: "E-ES-F",
       image: "https://assets.jhtbrand.co/files/product/b6b93e1cb54a3628d2ae436e300f54ccff618613/",
     },
@@ -122,7 +122,7 @@
     inventoryLoading = Promise.all(['catalogo-cambios.js', 'inventario-fotos.js', 'inventario.js'].map(window.catalogLoadScript)).then(() => {
       inventoryController = window.createCatalogInventory(brands, models);
       if (!inventory.hidden) inventoryController();
-      window.catalogMeasure('Catálogo · abrir inventario', started);
+      window.catalogMeasure('Cat�logo � abrir inventario', started);
     }).catch(error => { document.getElementById('inventoryStatus').textContent = error.message; })
       .finally(() => { inventoryLoading = null; });
     return inventoryLoading;
@@ -134,7 +134,7 @@
       const countLabel = count === 1 ? "1 modelo" : `${count} modelos`;
       return `<a class="equipment-card equipment-brand-card" href="#equipos/${id}">
         <div class="equipment-brand-info">
-          <strong>${name}</strong><span>${countLabel} · Ver equipos →</span>
+          <strong>${name}</strong><span>${countLabel} � Ver equipos </span>
         </div>
         ${logo ? `<span class="equipment-brand-logo"><img src="${id === 'shua' ? logo : 'catalogo-assets/logos-mini/' + id + '.png'}" alt="" width="72" height="72" loading="lazy" decoding="async"></span>` : ""}
       </a>`;
@@ -169,14 +169,14 @@
           <strong>${label.es}</strong>
           <small class="equipment-original-name" lang="en">${label.en}</small>
           <span>Modelo ${model.model}</span>
-          <a class="btn primary equipment-link" href="catalogo.html${query ? "?" + query : ""}#equipos/${brand}/${model.id}">Ver repuestos →</a>
+          <a class="btn primary equipment-link" href="catalogo.html${query ? "?" + query : ""}#equipos/${brand}/${model.id}">Ver repuestos </a>
         </div>
       </article>`;
     }).join("");
     if (!matches.length) {
       const message = terms.length
-        ? "No se encontraron equipos que coincidan con la búsqueda."
-        : "Todavía no hay modelos con catálogo de repuestos para esta marca.";
+        ? "No se encontraron equipos que coincidan con la b�squeda."
+        : "Todav�a no hay modelos con cat�logo de repuestos para esta marca.";
       grid.innerHTML = `<p class="equipment-empty">${message}</p>`;
     }
     searchStatus.textContent = terms.length
@@ -200,7 +200,7 @@
   preview.addEventListener("close", () => {
     if (previewImage.hasAttribute("data-equipment")) previewImage.removeAttribute("src");
     previewImage.removeAttribute("data-equipment");
-    preview.setAttribute("aria-label", "Fotografía ampliada");
+    preview.setAttribute("aria-label", "Fotograf�a ampliada");
   });
   document.getElementById("closePhotoPreview").onclick = () => preview.close();
   preview.addEventListener("click", event => {
@@ -215,7 +215,7 @@
     if (app.hidden || planLoading) return;
     planLoad.hidden = false;
     retryPlanLoad.hidden = true;
-    planLoadMessage.textContent = "Cargando plano…";
+    planLoadMessage.textContent = "Cargando plano.";
     planLoading = window.openCatalogPlan().then(refresh => {
       refreshPlan = refresh;
       planWorkspace.hidden = false;
@@ -260,9 +260,9 @@
 
     if (showingParts) {
       const brandName = brands.find(([id]) => id === activeModel.brand)[1];
-      planModel.textContent = `${brandName} · ${activeModel.model}`;
+      planModel.textContent = `${brandName} � ${activeModel.model}`;
       planBack.href = `catalogo.html${listQuery ? "?" + new URLSearchParams({ buscar: listQuery }) : ""}#equipos/${activeModel.brand}`;
-      planBack.textContent = `← Volver a equipos ${brandName}`;
+      planBack.textContent = ` Volver a equipos ${brandName}`;
       loadPlan();
       if (focusHeading) planBack.focus();
       return;
@@ -279,7 +279,7 @@
     title.textContent = brand ? `Equipos ${brand[1]}` : "Marcas de equipos";
     description.textContent = brand
       ? "Selecciona un modelo para consultar sus repuestos."
-      : "Consulta los modelos con catálogo de repuestos por marca.";
+      : "Consulta los modelos con cat�logo de repuestos por marca.";
     if (activeBrand) renderModels(activeBrand);
     else {
       searchStatus.textContent = "";
@@ -288,10 +288,12 @@
     if (focusHeading) title.focus();
   }
 
-  window.addEventListener("hashchange", () => renderRoute(true));
+  window.addEventListener("hashchange", () => {
+    if (window.CatalogSync.active) renderRoute(true);
+  });
   window.addEventListener("catalog-session-ready", () => {
-    if (window.CatalogSync.role === 'bodega' || !savedParts.hidden) renderRoute();
+    renderRoute();
     if (!parts.hidden && !refreshPlan) loadPlan();
   });
-  renderRoute();
 })();
+
