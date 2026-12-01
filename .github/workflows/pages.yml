@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -15,8 +15,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Respaldar versión anterior antes de publicar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PREVIOUS_SHA: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          backup_sha="$PREVIOUS_SHA"
+          if [ -z "$backup_sha" ] || [ "$backup_sha" = "0000000000000000000000000000000000000000" ]; then
+            backup_sha="$CURRENT_SHA"
+          fi
+          short_sha="${backup_sha:0:12}"
+          ref="refs/heads/backup/antes-publicar/web/${short_sha}-${RUN_ID}"
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="$ref" -f sha="$backup_sha"
+          echo "Respaldo creado: $ref -> $backup_sha"
+
   build:
     runs-on: ubuntu-latest
+    needs: backup
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
