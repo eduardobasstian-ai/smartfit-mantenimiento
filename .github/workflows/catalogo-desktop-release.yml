@@ -18,8 +18,12 @@ jobs:
     outputs:
       should_release: ${{ steps.backup.outputs.should_release }}
       tag: ${{ steps.backup.outputs.tag }}
+      tag_exists: ${{ steps.backup.outputs.tag_exists }}
+      build_ref: ${{ steps.backup.outputs.build_ref }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Respaldar estado anterior y preparar versión
         id: backup
         env:
@@ -39,17 +43,32 @@ jobs:
               echo "should_release=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-          else
-            if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/$tag" >/dev/null 2>&1; then
-              echo "::error::La etiqueta $tag ya existe sin una versión de GitHub. Se detiene para evitar sobrescribirla."
-              exit 1
-            fi
           fi
 
           backup_sha="$PREVIOUS_SHA"
           if [ -z "$backup_sha" ] || [ "$backup_sha" = "0000000000000000000000000000000000000000" ]; then
             backup_sha="$CURRENT_SHA"
           fi
+
+          tag_exists=false
+          build_ref="$CURRENT_SHA"
+          if tag_ref="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/$tag" 2>/dev/null)"; then
+            tag_sha="$(echo "$tag_ref" | jq -r .object.sha)"
+            tag_type="$(echo "$tag_ref" | jq -r .object.type)"
+            if [ "$tag_type" = "tag" ]; then
+              tag_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/tags/$tag_sha" --jq .object.sha)"
+            fi
+            if ! git merge-base --is-ancestor "$tag_sha" "$CURRENT_SHA"; then
+              echo "::error::La etiqueta $tag apunta a una revisión ajena a esta línea de trabajo. No se publicará ni reemplazará."
+              exit 1
+            fi
+            tag_exists=true
+            build_ref="$tag"
+            echo "Se conservará la etiqueta existente $tag ($tag_sha)."
+          fi
+          echo "tag_exists=$tag_exists" >> "$GITHUB_OUTPUT"
+          echo "build_ref=$build_ref" >> "$GITHUB_OUTPUT"
+
           short_sha="${backup_sha:0:12}"
           ref="refs/heads/backup/antes-publicar/catalogo/${tag}-${short_sha}-${RUN_ID}"
           gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="$ref" -f sha="$backup_sha"
@@ -62,6 +81,8 @@ jobs:
     if: needs.backup.outputs.should_release == 'true'
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.backup.outputs.build_ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -89,6 +110,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.backup.outputs.tag }}
+          RELEASE_TAG_EXISTS: ${{ needs.backup.outputs.tag_exists }}
         run: |
           $tag = $env:RELEASE_TAG
           $exe = Get-ChildItem catalogo-desktop/dist/*Setup.exe | Select-Object -First 1
@@ -100,7 +122,11 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
             if (-not ($existing | ConvertFrom-Json).isDraft) { throw 'Esta versión ya fue publicada.' }
           } else {
-            gh release create $tag --target $env:GITHUB_SHA --draft --prerelease --title "Catálogo SmartFit $tag" --generate-notes
+            if ($env:RELEASE_TAG_EXISTS -eq 'true') {
+              gh release create $tag --verify-tag --draft --prerelease --title "Catálogo SmartFit $tag" --generate-notes
+            } else {
+              gh release create $tag --target $env:GITHUB_SHA --draft --prerelease --title "Catálogo SmartFit $tag" --generate-notes
+            }
             if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear la versión.' }
           }
 
