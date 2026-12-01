@@ -1,15 +1,65 @@
 name: Publicar aplicativo Catálogo
+
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+  workflow_dispatch:
+
 permissions:
   contents: write
+
 concurrency:
   group: catalogo-release-${{ github.ref }}
   cancel-in-progress: false
+
 jobs:
+  backup:
+    runs-on: ubuntu-latest
+    outputs:
+      should_release: ${{ steps.backup.outputs.should_release }}
+      tag: ${{ steps.backup.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Respaldar estado anterior y preparar versión
+        id: backup
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PREVIOUS_SHA: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        shell: bash
+        run: |
+          version="$(jq -r .version catalogo-desktop/package.json)"
+          tag="v${version}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+          if release_json="$(gh release view "$tag" --json isDraft 2>/dev/null)"; then
+            if [ "$(echo "$release_json" | jq -r .isDraft)" = "false" ]; then
+              echo "La versión $tag ya está publicada; no se recompilará."
+              echo "should_release=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          else
+            if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/$tag" >/dev/null 2>&1; then
+              echo "::error::La etiqueta $tag ya existe sin una versión de GitHub. Se detiene para evitar sobrescribirla."
+              exit 1
+            fi
+          fi
+
+          backup_sha="$PREVIOUS_SHA"
+          if [ -z "$backup_sha" ] || [ "$backup_sha" = "0000000000000000000000000000000000000000" ]; then
+            backup_sha="$CURRENT_SHA"
+          fi
+          short_sha="${backup_sha:0:12}"
+          ref="refs/heads/backup/antes-publicar/catalogo/${tag}-${short_sha}-${RUN_ID}"
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="$ref" -f sha="$backup_sha"
+          echo "Respaldo creado: $ref -> $backup_sha"
+          echo "should_release=true" >> "$GITHUB_OUTPUT"
+
   release:
     runs-on: windows-latest
+    needs: backup
+    if: needs.backup.outputs.should_release == 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,7 +71,7 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content catalogo-desktop/package.json | ConvertFrom-Json).version
-          if ($env:GITHUB_REF_NAME -ne "v$version") { throw 'La etiqueta no coincide con el aplicativo.' }
+          if ("v$version" -ne "${{ needs.backup.outputs.tag }}") { throw 'La versión del paquete cambió durante la ejecución.' }
           node scripts/verificar-actualizaciones-catalogo.cjs
           if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas del actualizador.' }
           node scripts/verificar-pedidos-sesion.cjs
@@ -38,19 +88,22 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.backup.outputs.tag }}
         run: |
-          $tag = $env:GITHUB_REF_NAME
+          $tag = $env:RELEASE_TAG
           $exe = Get-ChildItem catalogo-desktop/dist/*Setup.exe | Select-Object -First 1
           if (-not $exe -or -not (Test-Path catalogo-desktop/dist/beta.yml)) { throw 'Falta el instalador o beta.yml.' }
           $sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash.ToLowerInvariant()
           "$sha  $($exe.Name)" | Set-Content -Encoding ascii "$($exe.FullName).sha256"
+
           $existing = gh release view $tag --json isDraft 2>$null
           if ($LASTEXITCODE -eq 0) {
             if (-not ($existing | ConvertFrom-Json).isDraft) { throw 'Esta versión ya fue publicada.' }
           } else {
-            gh release create $tag --verify-tag --draft --prerelease --title "Catálogo SmartFit $tag" --generate-notes
+            gh release create $tag --target $env:GITHUB_SHA --draft --prerelease --title "Catálogo SmartFit $tag" --generate-notes
             if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear la versión.' }
           }
+
           $assets = @($exe.FullName, "$($exe.FullName).sha256", 'catalogo-desktop/dist/beta.yml')
           $assets += @(Get-ChildItem catalogo-desktop/dist/*.blockmap | ForEach-Object FullName)
           gh release upload $tag @assets --clobber
