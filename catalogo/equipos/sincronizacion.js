@@ -43,7 +43,7 @@ window.CatalogSync = (() => {
   }
 
   const photoPath = (item, model = "") => `/storage/v1/object/${bucket}/mtm3839/${model ? model + "/" : ""}${encodeURIComponent(item)}`;
-  const canWrite = () => ["administrador", "supervisor"].includes(session?.role);
+  const canWrite = () => ["administrador", "supervisor", "bodega"].includes(session?.role);
   const changed = modelId => {
     brandNames.clear();
     window.dispatchEvent(new CustomEvent("catalog-data-changed", { detail: { modelId } }));
