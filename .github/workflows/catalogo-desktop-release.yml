@@ -62,9 +62,13 @@ jobs:
               echo "::error::La etiqueta $tag apunta a una revisión ajena a esta línea de trabajo. No se publicará ni reemplazará."
               exit 1
             fi
+            if ! git diff --quiet "$tag_sha" "$CURRENT_SHA" -- catalogo catalogo-desktop IMG; then
+              echo "::error::La etiqueta $tag no contiene el mismo catálogo que esta publicación. Incrementa la versión para crear una etiqueta nueva."
+              exit 1
+            fi
             tag_exists=true
-            build_ref="$tag"
-            echo "Se conservará la etiqueta existente $tag ($tag_sha)."
+            build_ref="$CURRENT_SHA"
+            echo "Se conservará la etiqueta $tag; el contenido publicado coincide exactamente con esa revisión."
           fi
           echo "tag_exists=$tag_exists" >> "$GITHUB_OUTPUT"
           echo "build_ref=$build_ref" >> "$GITHUB_OUTPUT"
