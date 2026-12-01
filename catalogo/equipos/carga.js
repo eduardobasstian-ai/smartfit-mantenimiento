@@ -23,7 +23,7 @@
     if (pending.has(name)) return pending.get(name);
     const promise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'equipos/' + name + '?v=' + (name === 'inventario-busqueda.js' ? '20261129-matrix1' : name === 'pedidos.js' ? '20261128-permisos1' : name === 'inventario.js' ? '20261128-volver1' : ['inventario-fotos.js', 'plano.js'].includes(name) ? '20261127-archivo1' : '20261125-perf1');
+      script.src = 'equipos/' + name + '?v=' + (name === 'equipos.js' ? '20261201-lazy-init1' : name === 'inventario-busqueda.js' ? '20261129-matrix1' : name === 'pedidos.js' ? '20261128-permisos1' : name === 'inventario.js' ? '20261128-volver1' : ['inventario-fotos.js', 'plano.js'].includes(name) ? '20261127-archivo1' : '20261125-perf1');
       script.onload = () => { script.remove(); resolve(); };
       script.onerror = () => { script.remove(); reject(new Error('No se pudo cargar la vista. Vuelve a intentarlo.')); };
       document.head.append(script);
@@ -33,13 +33,14 @@
   };
   window.openCatalogPlan = async () => {
     const started = performance.now();
-    // Los módulos solo definen funciones: sus descargas no dependen entre sí.
+    // Los m�dulos solo definen funciones: sus descargas no dependen entre s�.
     await Promise.all([
       ...['fotos.js', 'catalogo-cambios.js', 'catalogo-edicion.js', 'plano.js'].map(window.catalogLoadScript),
       window.catalogLoadModel(window.catalogModelId),
     ]);
     const refresh = await window.createCatalogPlan();
-    window.catalogMeasure('Catálogo · abrir plano', started);
+    window.catalogMeasure('Cat�logo � abrir plano', started);
     return refresh;
   };
 })();
+
