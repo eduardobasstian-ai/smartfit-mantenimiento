@@ -1,7 +1,7 @@
 {
   "name": "smartfit-catalogo-desktop",
-  "version": "0.1.15-beta.1",
-  "description": "Beta de escritorio del cat�logo de repuestos SmartFit",
+  "version": "0.1.16-beta.1",
+  "description": "Beta de escritorio del catálogo de repuestos SmartFit",
   "author": "SmartFit",
   "private": true,
   "main": "main.cjs",
@@ -12,7 +12,7 @@
   },
   "build": {
     "appId": "cl.smartfit.catalogo.beta",
-    "productName": "Cat�logo SmartFit Beta",
+    "productName": "Catálogo SmartFit Beta",
     "artifactName": "Catalogo-SmartFit-Beta-${version}-Setup.exe",
     "publish": [
       {
@@ -55,7 +55,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Cat�logo SmartFit Beta",
+      "shortcutName": "Catálogo SmartFit Beta",
       "deleteAppDataOnUninstall": false
     }
   },
