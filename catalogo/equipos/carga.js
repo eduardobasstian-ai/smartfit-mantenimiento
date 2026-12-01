@@ -33,13 +33,13 @@
   };
   window.openCatalogPlan = async () => {
     const started = performance.now();
-    // Los m�dulos solo definen funciones: sus descargas no dependen entre s�.
+    // Los módulos solo definen funciones: sus descargas no dependen entre sí.
     await Promise.all([
       ...['fotos.js', 'catalogo-cambios.js', 'catalogo-edicion.js', 'plano.js'].map(window.catalogLoadScript),
       window.catalogLoadModel(window.catalogModelId),
     ]);
     const refresh = await window.createCatalogPlan();
-    window.catalogMeasure('Cat�logo � abrir plano', started);
+    window.catalogMeasure('Catálogo · abrir plano', started);
     return refresh;
   };
 })();
