@@ -19,6 +19,7 @@ jobs:
       should_release: ${{ steps.backup.outputs.should_release }}
       tag: ${{ steps.backup.outputs.tag }}
     steps:
+      - uses: actions/checkout@v4
       - name: Respaldar estado anterior y preparar versión
         id: backup
         env:
