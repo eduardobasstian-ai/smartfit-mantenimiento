@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101116">
-  <title>Cambiar contrase�a | Cat�logo SmartFit</title>
+  <title>Cambiar contraseña | Catálogo SmartFit</title>
   <style>
     :root{color-scheme:dark;--bg:#101116;--panel:#191b22;--input:#111319;--line:#363943;--text:#f5f6f8;--muted:#a9afbd;--accent:#ffb51b;--error:#57232a;--success:#163b31}
     *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#20232d 0,var(--bg) 58%);color:var(--text);font:15px/1.5 Arial,sans-serif;display:grid;place-items:center;padding:20px}
@@ -14,13 +14,13 @@
 </head>
 <body>
   <main>
-    <h1>Crea una contrase�a nueva</h1>
-    <p id="intro">Por seguridad, debes cambiar la clave provisoria para continuar al Cat�logo SmartFit.</p>
+    <h1>Crea una contraseña nueva</h1>
+    <p id="intro">Por seguridad, debes cambiar la clave provisoria para continuar al Catálogo SmartFit.</p>
     <form id="passwordForm" novalidate>
-      <div class="field"><label for="newPassword">Nueva contrase�a</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required><span class="help">Debe tener al menos 8 caracteres.</span></div>
-      <div class="field"><label for="confirmPassword">Confirmar contrase�a</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div class="field"><label for="newPassword">Nueva contraseña</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required><span class="help">Debe tener al menos 8 caracteres.</span></div>
+      <div class="field"><label for="confirmPassword">Confirmar contraseña</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required></div>
       <div id="message" class="message" role="status" aria-live="polite"></div>
-      <div class="actions"><button class="button" id="logoutButton" type="button">Cerrar sesi�n</button><button class="button primary" id="saveButton" type="submit">Guardar y continuar</button></div>
+      <div class="actions"><button class="button" id="logoutButton" type="button">Cerrar sesión</button><button class="button primary" id="saveButton" type="submit">Guardar y continuar</button></div>
     </form>
   </main>
   <script src="supabase-auth.js?v=20261201-password-change"></script>
@@ -37,7 +37,7 @@
       async function request(path, options = {}) {
         const response = await fetch(`${URL}${path}`, { ...options, cache: "no-store" });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.msg || data.message || data.error_description || data.error || "No se pudo validar la sesi�n.");
+        if (!response.ok) throw new Error(data.msg || data.message || data.error_description || data.error || "No se pudo validar la sesión.");
         return data;
       }
       async function validSession() {
@@ -60,8 +60,8 @@
       form.addEventListener("submit", async event => {
         event.preventDefault();
         const password = $("newPassword").value, confirmation = $("confirmPassword").value;
-        if (password.length < 8) { show("error", "La contrase�a debe tener al menos 8 caracteres."); return; }
-        if (password !== confirmation) { show("error", "Las contrase�as no coinciden."); return; }
+        if (password.length < 8) { show("error", "La contraseña debe tener al menos 8 caracteres."); return; }
+        if (password !== confirmation) { show("error", "Las contraseñas no coinciden."); return; }
         save.disabled = true;
         try {
           const session = await validSession();
@@ -69,9 +69,9 @@
           await request("/functions/v1/admin-manage-user", { method: "POST", headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" }, body: JSON.stringify({ operation: "change_own_password", password }) });
           try { sessionStorage.setItem(USER_KEY, JSON.stringify({ authId: profile.id, name: profile.full_name, username: profile.username, passwordChangeRequired: false })); } catch (_) {}
           $("newPassword").value = ""; $("confirmPassword").value = "";
-          show("success", "Contrase�a actualizada. Abriendo el Cat�logo.");
+          show("success", "Contraseña actualizada. Abriendo el Catálogo.");
           setTimeout(() => location.replace("catalogo.html"), 650);
-        } catch (error) { show("error", error.message || "No se pudo actualizar la contrase�a."); }
+        } catch (error) { show("error", error.message || "No se pudo actualizar la contraseña."); }
         finally { save.disabled = false; }
       });
       $("logoutButton").addEventListener("click", async () => {
@@ -80,7 +80,7 @@
           location.replace("catalogo.html");
         }
       });
-      validSession().catch(error => show("error", `${error.message} Cierra la sesi�n y vuelve a ingresar.`));
+      validSession().catch(error => show("error", `${error.message} Cierra la sesión y vuelve a ingresar.`));
     })();
   </script>
 </body>
