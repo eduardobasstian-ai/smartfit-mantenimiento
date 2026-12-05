@@ -2353,7 +2353,30 @@
 
     function render() {
       const users = AdminStore.listUsers();
-      const sites = AdminStore.listSites();
+      const usersById = new Map(users.map(user => [String(user.id), user]));
+      const assignedStaffBySite = new Map();
+      users.forEach(user => {
+        const roleKey = user.role === "Técnico" ? "technician" : user.role === "Supervisor" ? "supervisor" : user.role === "Coordinador" ? "coordinator" : "";
+        if (!roleKey) return;
+        (Array.isArray(user.siteIds) ? user.siteIds : []).forEach(siteId => {
+          const key = String(siteId);
+          const staff = assignedStaffBySite.get(key) || {};
+          if (!staff[roleKey]) staff[roleKey] = user;
+          assignedStaffBySite.set(key, staff);
+        });
+      });
+      const sites = AdminStore.listSites().map(site => {
+        const assigned = assignedStaffBySite.get(String(site.id)) || {};
+        const staffName = (id, role, fallback) => {
+          const linkedUser = usersById.get(String(id || ""));
+          return (linkedUser?.role === role && linkedUser.name) || assigned[role === "Técnico" ? "technician" : role === "Supervisor" ? "supervisor" : "coordinator"]?.name || fallback || "";
+        };
+        return Object.assign({}, site, {
+          technician: staffName(site.technicianUserId, "Técnico", site.technician),
+          supervisor: staffName(site.supervisorUserId, "Supervisor", site.supervisor),
+          coordinator: staffName(site.coordinatorUserId, "Coordinador", site.coordinator)
+        });
+      });
       const brands = AdminStore.listBrands();
       catalogBrands = brands;
       const active = users.filter(user => user.active);
