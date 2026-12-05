@@ -25,7 +25,8 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content mantenimiento-desktop/package.json | ConvertFrom-Json).version
-          if ($env:GITHUB_REF_NAME -ne $version) { throw 'La etiqueta debe coincidir con la versi�n del aplicativo.' }
+          $branchVersion = ($env:GITHUB_REF_NAME -split '/')[-1]
+          if ($branchVersion -ne $version) { throw 'La rama debe terminar con la versi�n exacta del aplicativo.' }
       - run: npm ci
         working-directory: mantenimiento-desktop
       - run: npm run build
@@ -35,7 +36,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $tag = $env:GITHUB_REF_NAME
+          $tag = ($env:GITHUB_REF_NAME -split '/')[-1]
           $version = (Get-Content mantenimiento-desktop/package.json | ConvertFrom-Json).version
           if ($tag -ne $version) { throw 'La rama de publicaci�n debe terminar con la versi�n exacta del aplicativo.' }
           $exe = Get-ChildItem mantenimiento-desktop/dist/*Setup.exe | Select-Object -First 1
