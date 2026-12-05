@@ -43,15 +43,20 @@ function createUpdates({ app, ipcMain, getWindow, dialog, loadUpdater, timers = 
       publish({ stage: "downloading", version: state.version, percent: Math.max(0, Math.min(100, Math.round(progress.percent))) });
     });
     updater.on("update-downloaded", info => publish({ stage: "ready", version: info.version }));
-    updater.on("error", () => {
+    updater.on("error", error => {
+      console.error("No se pudo comprobar o descargar una actualizaci\u00f3n de Mantenimiento SmartFit:", error);
       if (state.stage === "downloading") publish({ stage: "available", version: state.version, message: "No se pudo descargar. Puedes reintentar." });
+      else publish({ stage: "error", message: "No se pudo comprobar si hay actualizaciones. Comprueba la conexi\u00f3n e int\u00e9ntalo de nuevo." });
     });
     return updater;
   }
 
   async function check() {
     if (!app.isPackaged || checking || ["downloading", "ready"].includes(state.stage)) return checking;
-    checking = Promise.resolve().then(() => getUpdater().checkForUpdates()).catch(() => {}).finally(() => { checking = null; });
+    checking = Promise.resolve().then(() => getUpdater().checkForUpdates()).catch(error => {
+      console.error("Fall\u00f3 la consulta del canal de actualizaciones de Mantenimiento SmartFit:", error);
+      publish({ stage: "error", message: "No se pudo comprobar si hay actualizaciones. Comprueba la conexi\u00f3n e int\u00e9ntalo de nuevo." });
+    }).finally(() => { checking = null; });
     return checking;
   }
 
