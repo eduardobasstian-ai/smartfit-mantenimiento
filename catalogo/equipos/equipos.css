@@ -591,6 +591,10 @@ a.equipment-card:hover {
 .plan-context-menu button:hover,
 .plan-context-menu button:focus-visible { background: #35343a; color: var(--yellow); }
 .plan-context-menu button:disabled { opacity: .4; }
+.view-context-menu { width: min(310px, calc(100vw - 16px)); max-height: min(70dvh, 520px); overflow: auto; }
+.view-context-menu button[data-danger="true"] { color: #ff9b91; }
+.view-context-menu button[data-section="true"] { border-top: 1px solid var(--line); margin-top: 4px; }
+.tab[aria-hidden="true"] { display: none; }
 .plan-edit-dialog {
   width: min(1000px, calc(100vw - 24px));
   max-height: 90dvh;

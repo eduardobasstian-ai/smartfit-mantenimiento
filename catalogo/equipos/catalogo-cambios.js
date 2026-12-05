@@ -13,6 +13,7 @@
     for (const row of rows) {
       if (row.tipo !== "marcador") continue;
       const record = row.valor;
+      if (record?.restoreDefault === true) continue;
       const view = views.get(record?.viewId);
       if (!view || !record?.callout?.key || !record.part) continue;
       const index = view.callouts.findIndex(marker => marker.key === record.callout.key);
@@ -27,6 +28,7 @@
     for (const row of rows) {
       if (row.tipo !== "referencia") continue;
       const record = row.valor;
+      if (record?.restoreDefault === true) continue;
       const view = views.get(record?.viewId);
       if (!view || !record?.original || !record.part?.item) continue;
       const original = record.original;
