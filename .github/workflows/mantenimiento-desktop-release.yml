@@ -19,15 +19,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: npm
-          cache-dependency-path: mantenimiento-desktop/package-lock.json
       - name: Comprobar etiqueta de versi�n
         shell: pwsh
         run: |
           $version = (Get-Content mantenimiento-desktop/package.json | ConvertFrom-Json).version
           $branchVersion = ($env:GITHUB_REF_NAME -split '/')[-1]
           if ($branchVersion -ne $version) { throw 'La rama debe terminar con la versi�n exacta del aplicativo.' }
-      - run: npm ci
+      - run: npm install --no-audit --no-fund
         working-directory: mantenimiento-desktop
       - run: npm run build
         working-directory: mantenimiento-desktop
