@@ -77,9 +77,35 @@ if (!app.requestSingleInstanceLock()) {
       },
     });
 
-    mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    mainWindow.webContents.setWindowOpenHandler(({ url, frameName }) => {
+      if (url === "about:blank" && frameName === "_blank") {
+        return {
+          action: "allow",
+          overrideBrowserWindowOptions: {
+            parent: mainWindow,
+            width: 1100,
+            height: 900,
+            autoHideMenuBar: true,
+            backgroundColor: "#ffffff",
+            webPreferences: {
+              nodeIntegration: false,
+              contextIsolation: true,
+              sandbox: true,
+              webSecurity: true,
+              allowRunningInsecureContent: false,
+              devTools: false,
+            },
+          },
+        };
+      }
       if (url.startsWith("https://")) shell.openExternal(url).catch(() => {});
       return { action: "deny" };
+    });
+    mainWindow.webContents.on("did-create-window", reportWindow => {
+      reportWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+      reportWindow.webContents.on("will-navigate", (event, url) => {
+        if (url !== "about:blank" && !url.startsWith(origin + "/")) event.preventDefault();
+      });
     });
     mainWindow.webContents.on("will-navigate", (event, url) => {
       if (!url.startsWith(origin + "/")) event.preventDefault();

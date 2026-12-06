@@ -23,7 +23,7 @@ El instalador se genera en `dist/`. Se conserva el perfil de usuario al actualiz
 
 El aplicativo comprueba versiones al abrirse y cada diez minutos. El aviso permanece visible hasta que se cierre manualmente; si falla la consulta, aparece un botón para reintentar. La descarga es opcional y se instala tras confirmación y reinicio.
 
-Las versiones se publican como Releases beta con canal independiente `mantenimiento`, separado del canal de Cat�logo. Para una nueva versi�n, aumenta `version` en `package.json`, actualiza `package-lock.json` con `npm install --package-lock-only` y publica desde una rama `release/mantenimiento/<version>` cuyo �ltimo segmento coincida exactamente, por ejemplo `release/mantenimiento/0.0.2-mantenimiento.1`. El flujo `mantenimiento-desktop-release.yml` compila en Windows y publica instalador, manifiesto y sumas de verificaci�n. Al publicar una versi�n, los instaladores existentes reciben la actualizaci�n autom�ticamente.
+Las versiones se publican como Releases beta con canal independiente `mantenimiento`, separado del canal de Cat�logo. Para una nueva versi�n, aumenta `version` en `package.json`, actualiza `package-lock.json` con `npm install --package-lock-only` y publica desde una rama `release/mantenimiento/<version>` cuyo �ltimo segmento coincida exactamente, por ejemplo `release/mantenimiento/0.0.2-mantenimiento.2`. El flujo `mantenimiento-desktop-release.yml` compila en Windows y publica instalador, manifiesto y sumas de verificaci�n. Al publicar una versi�n, los instaladores existentes reciben la actualizaci�n autom�ticamente.
 
 La versión de paquete `0.0.2-mantenimiento.1` se presenta al usuario como **0.0.2**.
 
