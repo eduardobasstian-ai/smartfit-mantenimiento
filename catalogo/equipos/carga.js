@@ -23,7 +23,7 @@
     if (pending.has(name)) return pending.get(name);
     const promise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'equipos/' + name + '?v=' + (name === 'equipos.js' ? '20261201-bodega1' : name === 'inventario-busqueda.js' ? '20261129-matrix1' : name === 'pedidos.js' ? '20261201-bodega1' : name === 'inventario.js' ? '20261128-volver1' : ['plano.js', 'catalogo-cambios.js'].includes(name) ? '20261205-vistas4' : name === 'inventario-fotos.js' ? '20261127-archivo1' : '20261125-perf1');
+      script.src = 'equipos/' + name + '?v=' + (name === 'equipos.js' ? '20261201-bodega1' : name === 'inventario-busqueda.js' ? '20261129-matrix1' : name === 'pedidos.js' ? '20261201-bodega1' : name === 'inventario.js' ? '20261128-volver1' : ['plano.js', 'catalogo-cambios.js'].includes(name) ? '20261206-utf8fix1' : name === 'inventario-fotos.js' ? '20261127-archivo1' : '20261125-perf1');
       script.onload = () => { script.remove(); resolve(); };
       script.onerror = () => { script.remove(); reject(new Error('No se pudo cargar la vista. Vuelve a intentarlo.')); };
       document.head.append(script);

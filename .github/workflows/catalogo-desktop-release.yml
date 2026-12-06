@@ -92,6 +92,8 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: catalogo-desktop/package-lock.json
+      - name: Verificar codificación UTF-8 del catálogo
+        run: node scripts/verificar-utf8-catalogo.cjs
       - name: Comprobar versión y avisos
         shell: pwsh
         run: |

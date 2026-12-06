@@ -39,6 +39,8 @@ jobs:
     needs: backup
     steps:
       - uses: actions/checkout@v4
+      - name: Verificar codificación UTF-8 del catálogo
+        run: node scripts/verificar-utf8-catalogo.cjs
       - uses: actions/configure-pages@v5
       - name: Preparar versión pública
         run: |
