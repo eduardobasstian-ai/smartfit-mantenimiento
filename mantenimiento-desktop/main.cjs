@@ -78,7 +78,8 @@ if (!app.requestSingleInstanceLock()) {
     });
 
     mainWindow.webContents.setWindowOpenHandler(({ url, frameName }) => {
-      if (url === "about:blank" && frameName === "_blank") {
+      const isBlankReportPopup = (url === "" || url === "about:blank") && (!frameName || frameName === "_blank");
+      if (isBlankReportPopup) {
         return {
           action: "allow",
           overrideBrowserWindowOptions: {
