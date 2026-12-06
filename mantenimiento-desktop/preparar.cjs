@@ -56,31 +56,6 @@ data = data
   .replaceAll('sessionStorage.setItem(key, JSON.stringify(session))', 'localStorage.setItem(key, JSON.stringify(session))');
 data = data.replace(/\r\n/g, "\n");
 
-const assignmentMarker = `      const coordinatorAssignment = (assignmentsBySite.get(row.id) || []).find(assignment => assignment.assignment_role === "Coordinador");
-      const coordinatorProfile = coordinatorAssignment ? profileById.get(coordinatorAssignment.user_id) : null;`;
-if (!data.includes(assignmentMarker)) throw new Error("No se encontr� la hidrataci�n de asignaciones de sede.");
-data = data.replace(assignmentMarker, `      const profileForAssignment = role => {
-        const assignment = (assignmentsBySite.get(row.id) || []).find(item => {
-          const assignedRole = String(item.assignment_role || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("es");
-          return assignedRole === role;
-        });
-        return assignment ? profileById.get(assignment.user_id) : null;
-      };
-      const technicianProfile = profileForAssignment("tecnico");
-      const supervisorProfile = profileForAssignment("supervisor");
-      const coordinatorProfile = profileForAssignment("coordinador");`);
-
-const siteStaffMarker = `        internalCode: row.internal_code ?? prior.internalCode,
-        coordinatorUserId: coordinatorProfile?.legacy_id ? String(coordinatorProfile.legacy_id) : "",
-        coordinator: coordinatorProfile?.full_name || "",`;
-if (!data.includes(siteStaffMarker)) throw new Error("No se encontr� el punto de mezcla de asignaciones de sede.");
-data = data.replace(siteStaffMarker, `        internalCode: row.internal_code ?? prior.internalCode,
-        technicianUserId: technicianProfile?.legacy_id ? String(technicianProfile.legacy_id) : prior.technicianUserId || "",
-        technician: technicianProfile?.full_name || prior.technician || "",
-        supervisorUserId: supervisorProfile?.legacy_id ? String(supervisorProfile.legacy_id) : prior.supervisorUserId || "",
-        supervisor: supervisorProfile?.full_name || prior.supervisor || "",
-        coordinatorUserId: coordinatorProfile?.legacy_id ? String(coordinatorProfile.legacy_id) : prior.coordinatorUserId || "",
-        coordinator: coordinatorProfile?.full_name || prior.coordinator || "",`);
 fs.writeFileSync(dataPath, data, "utf8");
 
 // Esta aplicaci�n de escritorio excluye exclusivamente el rol T�cnico.
