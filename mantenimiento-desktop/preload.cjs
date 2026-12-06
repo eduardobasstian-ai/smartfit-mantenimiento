@@ -37,11 +37,11 @@ function paint(next) {
   const changed = next.stage !== state.stage || next.version !== state.version || next.message !== state.message;
   state = next;
   if (state.stage === "idle") { panel.hidden = true; return; }
-  title.textContent = state.stage === "ready" ? "Actualizaci\u00f3n lista" : state.stage === "downloading" ? "Descargando actualizaci\u00f3n" : state.stage === "error" ? "No se pudo revisar actualizaciones" : "Actualizaci\u00f3n disponible";
+  title.textContent = state.stage === "ready" ? "Actualización lista" : state.stage === "downloading" ? "Descargando actualización" : state.stage === "error" ? "No se pudo revisar actualizaciones" : "Actualización disponible";
   const displayVersion = String(state.version || "").split("-")[0];
   text.textContent = state.message || (state.stage === "downloading"
-    ? `${state.percent || 0} % \u00b7 Puedes seguir trabajando.`
-    : state.stage === "error" ? "Comprueba tu conexi\u00f3n e int\u00e9ntalo de nuevo." : `Versi\u00f3n ${displayVersion}. Puedes seguir trabajando.`);
+    ? `${state.percent || 0} % · Puedes seguir trabajando.`
+    : state.stage === "error" ? "Comprueba tu conexión e inténtalo de nuevo." : `Versión ${displayVersion}. Puedes seguir trabajando.`);
   action.textContent = state.stage === "ready" ? "Reiniciar y actualizar" : state.stage === "downloading" ? "Descargando." : state.stage === "error" ? "Reintentar" : "Actualizar";
   action.disabled = state.stage === "downloading";
   if (changed) reveal();
@@ -65,8 +65,8 @@ window.addEventListener("DOMContentLoaded", () => {
   const close = document.createElement("button");
   close.type = "button";
   close.className = "smartfit-desktop-update-close";
-  close.textContent = "�";
-  close.setAttribute("aria-label", "Ocultar aviso de actualizaci�n");
+  close.textContent = "×";
+  close.setAttribute("aria-label", "Ocultar aviso de actualización");
   close.onclick = () => { panel.hidden = true; clearTimeout(hideTimer); };
   action.onclick = () => {
     const method = state.stage === "ready" ? "install" : state.stage === "error" ? "check" : "download";
@@ -74,11 +74,12 @@ window.addEventListener("DOMContentLoaded", () => {
   };
   panel.append(title, text, action, close);
   document.body.append(panel);
-  window.smartfitDesktop.updates.onState(paint);
-  window.smartfitDesktop.updates.get().then(paint).catch(() => {});
+  const updates = window.smartfitDesktop.updates;
+  updates.onState(paint);
+  updates.get().then(paint).catch(() => {});
+  updates.check().catch(() => {});
   const reminder = setInterval(() => {
     if (!document.hidden && ["available", "ready", "error"].includes(state.stage)) reveal();
   }, REMIND_EVERY);
-  window.addEventListener("beforeunload", () => { clearInterval(reminder); }, { once: true });
+  window.addEventListener("beforeunload", () => { clearInterval(reminder); clearTimeout(hideTimer); }, { once: true });
 });
-
