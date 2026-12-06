@@ -1,85 +1,87 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("smartfitDesktop", Object.freeze({
-  version: process.env.npm_package_version || "0.0.2",
   updates: Object.freeze({
     get: () => ipcRenderer.invoke("mantenimiento-updates:get"),
     check: () => ipcRenderer.invoke("mantenimiento-updates:check"),
     download: () => ipcRenderer.invoke("mantenimiento-updates:download"),
     install: () => ipcRenderer.invoke("mantenimiento-updates:install"),
-    onState: callback => {
-      if (typeof callback !== "function") return () => {};
-      const listener = (_event, state) => callback(state);
-      ipcRenderer.on("mantenimiento-updates:state", listener);
-      return () => ipcRenderer.removeListener("mantenimiento-updates:state", listener);
-    },
   }),
 }));
 
 const REMIND_EVERY = 10 * 60 * 1000;
-const HIDE_AFTER = 12000;
 let state = { stage: "idle" };
 let panel;
 let title;
-let text;
+let message;
 let action;
-let hideTimer;
-
-function reveal() {
-  if (!panel || !["available", "downloading", "ready"].includes(state.stage)) return;
-  panel.hidden = false;
-  clearTimeout(hideTimer);
-  hideTimer = setTimeout(() => { panel.hidden = true; }, HIDE_AFTER);
-}
 
 function paint(next) {
   if (!next || !panel) return;
-  const changed = next.stage !== state.stage || next.version !== state.version || next.message !== state.message;
   state = next;
-  if (state.stage === "idle") { panel.hidden = true; return; }
-  title.textContent = state.stage === "ready" ? "Actualización lista" : state.stage === "downloading" ? "Descargando actualización" : state.stage === "error" ? "No se pudo revisar actualizaciones" : "Actualización disponible";
-  const displayVersion = String(state.version || "").split("-")[0];
-  text.textContent = state.message || (state.stage === "downloading"
-    ? `${state.percent || 0} % · Puedes seguir trabajando.`
-    : state.stage === "error" ? "Comprueba tu conexión e inténtalo de nuevo." : `Versión ${displayVersion}. Puedes seguir trabajando.`);
-  action.textContent = state.stage === "ready" ? "Reiniciar y actualizar" : state.stage === "downloading" ? "Descargando." : state.stage === "error" ? "Reintentar" : "Actualizar";
+  if (state.stage === "idle") {
+    panel.hidden = true;
+    return;
+  }
+
+  const version = String(state.version || "").split("-")[0];
+  title.textContent = state.stage === "ready"
+    ? "Actualizaci�n lista"
+    : state.stage === "downloading"
+      ? "Descargando actualizaci�n"
+      : state.stage === "error"
+        ? "No se pudo revisar actualizaciones"
+        : "Actualizaci�n disponible";
+  message.textContent = state.stage === "downloading"
+    ? `${state.percent || 0} % � Puedes seguir trabajando.`
+    : state.stage === "ready"
+      ? `Mantenimiento SmartFit Beta ${version} ya se descarg�. Reinicia para instalarla.`
+      : state.stage === "error"
+        ? (state.message || "Comprueba tu conexi�n e int�ntalo de nuevo.")
+        : `Mantenimiento SmartFit ya tiene disponible la Beta ${version}. Desc�rgala para actualizar la aplicaci�n.`;
+  action.textContent = state.stage === "ready"
+    ? "Reiniciar y actualizar"
+    : state.stage === "downloading"
+      ? "Descargando."
+      : state.stage === "error"
+        ? "Reintentar"
+        : "Descargar actualizaci�n";
   action.disabled = state.stage === "downloading";
-  if (changed) reveal();
+  panel.hidden = false;
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  if (!window.smartfitDesktop?.updates) return;
   const style = document.createElement("style");
-  style.textContent = ".smartfit-desktop-update{position:fixed;right:18px;bottom:18px;z-index:100000;box-sizing:border-box;width:min(350px,calc(100vw - 36px));padding:14px 38px 14px 15px;border:1px solid #6b5524;border-radius:12px;background:#202128;color:#f4f4f6;box-shadow:0 5px 24px #0005;font:13px/1.4 system-ui,sans-serif}.smartfit-desktop-update[hidden]{display:none}.smartfit-desktop-update strong{display:block;color:#ffba17}.smartfit-desktop-update p{margin:6px 0 10px;color:#c3c6cf}.smartfit-desktop-update button{cursor:pointer;font:inherit}.smartfit-desktop-update-action{padding:7px 11px;border:0;border-radius:7px;background:#ffba17;color:#151515;font-weight:700}.smartfit-desktop-update-action:disabled{opacity:.7;cursor:default}.smartfit-desktop-update-close{position:absolute;top:8px;right:8px;border:0;background:transparent;color:#d2d4dc;font-size:20px!important}";
+  style.textContent = ".smartfit-desktop-update{position:fixed;right:18px;bottom:18px;z-index:100000;box-sizing:border-box;width:min(390px,calc(100vw - 36px));padding:15px 40px 15px 16px;border:1px solid #6b5524;border-radius:12px;background:#202128;color:#f4f4f6;box-shadow:0 5px 24px #0005;font:14px/1.45 system-ui,sans-serif}.smartfit-desktop-update[hidden]{display:none}.smartfit-desktop-update strong{display:block;color:#ffba17;font-size:15px}.smartfit-desktop-update p{margin:7px 0 12px;color:#d3d5dc}.smartfit-desktop-update button{cursor:pointer;font:inherit}.smartfit-desktop-update-action{padding:8px 12px;border:0;border-radius:7px;background:#ffba17;color:#151515;font-weight:700}.smartfit-desktop-update-action:disabled{opacity:.7;cursor:default}.smartfit-desktop-update-close{position:absolute;top:8px;right:8px;border:0;background:transparent;color:#d2d4dc;font-size:20px!important}";
   document.head.append(style);
   panel = document.createElement("aside");
   panel.className = "smartfit-desktop-update";
   panel.hidden = true;
-  panel.setAttribute("aria-label", "Actualizaciones de Mantenimiento SmartFit");
+  panel.setAttribute("aria-label", "Actualizaci�n de Mantenimiento SmartFit");
   title = document.createElement("strong");
   title.setAttribute("role", "status");
-  text = document.createElement("p");
+  message = document.createElement("p");
   action = document.createElement("button");
   action.type = "button";
   action.className = "smartfit-desktop-update-action";
   const close = document.createElement("button");
   close.type = "button";
   close.className = "smartfit-desktop-update-close";
-  close.textContent = "×";
-  close.setAttribute("aria-label", "Ocultar aviso de actualización");
-  close.onclick = () => { panel.hidden = true; clearTimeout(hideTimer); };
+  close.textContent = "�";
+  close.setAttribute("aria-label", "Cerrar aviso");
+  close.onclick = () => { panel.hidden = true; };
   action.onclick = () => {
     const method = state.stage === "ready" ? "install" : state.stage === "error" ? "check" : "download";
-    window.smartfitDesktop.updates[method]().catch(() => {});
+    ipcRenderer.invoke(`mantenimiento-updates:${method}`).catch(() => {});
   };
-  panel.append(title, text, action, close);
+  panel.append(title, message, action, close);
   document.body.append(panel);
-  const updates = window.smartfitDesktop.updates;
-  updates.onState(paint);
-  updates.get().then(paint).catch(() => {});
-  updates.check().catch(() => {});
+  ipcRenderer.on("mantenimiento-updates:state", (_event, next) => paint(next));
+  ipcRenderer.invoke("mantenimiento-updates:get").then(paint).catch(() => {});
+  ipcRenderer.invoke("mantenimiento-updates:check").catch(() => {});
   const reminder = setInterval(() => {
-    if (!document.hidden && ["available", "ready", "error"].includes(state.stage)) reveal();
+    if (!document.hidden && ["available", "ready", "error"].includes(state.stage)) panel.hidden = false;
   }, REMIND_EVERY);
-  window.addEventListener("beforeunload", () => { clearInterval(reminder); clearTimeout(hideTimer); }, { once: true });
+  window.addEventListener("beforeunload", () => clearInterval(reminder), { once: true });
 });
+
