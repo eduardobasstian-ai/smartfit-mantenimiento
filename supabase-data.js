@@ -91,11 +91,11 @@
     if (latest?.refresh_token === previous.refresh_token) return null;
     const id = sessionId(previous);
     if (id && id === sessionId(latest)) return latest;
-    throw new Error("La sesi�n cambi�. Vuelve a abrir la vista.");
+    throw new Error("La sesión cambió. Vuelve a abrir la vista.");
   }
   async function refreshAuth(rejected = null) {
     const current = auth();
-    if (!current?.refresh_token) throw new Error("La sesi�n de Supabase venci�. Vuelve a iniciar sesi�n.");
+    if (!current?.refresh_token) throw new Error("La sesión de Supabase venció. Vuelve a iniciar sesión.");
     const expiresAt = Number(current.expires_at) || 0;
     if (rejected && replacementSession(rejected)) return current;
     if (!rejected && expiresAt > Math.floor(Date.now() / 1000) + 60) return current;
@@ -117,9 +117,9 @@
       if (!response.ok || !result.access_token || !result.refresh_token) {
         if (["refresh_token_already_used", "refresh_token_not_found"].includes(result.error_code) ||
             /invalid refresh token|refresh token.*already used/i.test(result.msg || result.message || result.error_description || "")) {
-          throw new Error("Tu sesi�n venci�. Pulsa �Cerrar sesi�n� y vuelve a ingresar.");
+          throw new Error("Tu sesión venció. Pulsa «Cerrar sesión» y vuelve a ingresar.");
         }
-        throw new Error(result.error_description || result.msg || result.message || "La sesi�n venci� y no se pudo renovar.");
+        throw new Error(result.error_description || result.msg || result.message || "La sesión venció y no se pudo renovar.");
       }
       const next = Object.assign({}, current, result, {
         expires_at: Number(result.expires_at) || Math.floor(Date.now() / 1000) + Number(result.expires_in || 3600)
@@ -156,7 +156,7 @@
       const claims = payload ? JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) : null;
       const matching = sessions.find(value => value.authId === claims?.sub);
       if (matching) return matching;
-    } catch (error) { /* se usa la sesi�n disponible abajo */ }
+    } catch (error) { /* se usa la sesión disponible abajo */ }
     return sessions[0] || null;
   }
   function parseLocal(key, fallback) {
@@ -167,7 +167,7 @@
     return `${recordKey}::${kind}::${entryId}`;
   }
   function openRecordMediaDb() {
-    if (!global.indexedDB) return Promise.reject(new Error("IndexedDB no est� disponible en este navegador."));
+    if (!global.indexedDB) return Promise.reject(new Error("IndexedDB no está disponible en este navegador."));
     if (!recordMediaDbPromise) {
       recordMediaDbPromise = new Promise((resolve, reject) => {
         const request = global.indexedDB.open("smartfit-record-media", 1);
@@ -175,14 +175,14 @@
           if (!request.result.objectStoreNames.contains("images")) request.result.createObjectStore("images");
         };
         request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error || new Error("No se pudo abrir el almacenamiento de fotograf�as."));
-        request.onblocked = () => reject(new Error("El almacenamiento de fotograf�as est� ocupado."));
+        request.onerror = () => reject(request.error || new Error("No se pudo abrir el almacenamiento de fotografías."));
+        request.onblocked = () => reject(new Error("El almacenamiento de fotografías está ocupado."));
       }).catch(error => { recordMediaDbPromise = null; throw error; });
     }
     return recordMediaDbPromise;
   }
   function openSyncOutboxDb() {
-    if (!global.indexedDB) return Promise.reject(new Error("IndexedDB no est� disponible en este navegador."));
+    if (!global.indexedDB) return Promise.reject(new Error("IndexedDB no está disponible en este navegador."));
     if (!syncOutboxDbPromise) {
       syncOutboxDbPromise = new Promise((resolve, reject) => {
         const request = global.indexedDB.open("smartfit-sync-outbox", 1);
@@ -190,8 +190,8 @@
           if (!request.result.objectStoreNames.contains("pending")) request.result.createObjectStore("pending");
         };
         request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error || new Error("No se pudo abrir la cola de sincronizaci�n."));
-        request.onblocked = () => reject(new Error("La cola de sincronizaci�n est� ocupada."));
+        request.onerror = () => reject(request.error || new Error("No se pudo abrir la cola de sincronización."));
+        request.onblocked = () => reject(new Error("La cola de sincronización está ocupada."));
       }).catch(error => { syncOutboxDbPromise = null; throw error; });
     }
     return syncOutboxDbPromise;
@@ -202,8 +202,8 @@
       const transaction = database.transaction("pending", "readwrite");
       transaction.objectStore("pending").put(value, String(key));
       transaction.oncomplete = resolve;
-      transaction.onerror = () => reject(transaction.error || new Error("No se pudo guardar la cola de sincronizaci�n."));
-      transaction.onabort = () => reject(transaction.error || new Error("Se cancel� el guardado de la cola de sincronizaci�n."));
+      transaction.onerror = () => reject(transaction.error || new Error("No se pudo guardar la cola de sincronización."));
+      transaction.onabort = () => reject(transaction.error || new Error("Se canceló el guardado de la cola de sincronización."));
     });
   }
   async function deleteOutboxItem(key) {
@@ -214,9 +214,9 @@
         transaction.objectStore("pending").delete(String(key));
         transaction.oncomplete = resolve;
         transaction.onerror = () => reject(transaction.error || new Error("No se pudo limpiar la cola local."));
-        transaction.onabort = () => reject(transaction.error || new Error("Se cancel� la limpieza de la cola local."));
+        transaction.onabort = () => reject(transaction.error || new Error("Se canceló la limpieza de la cola local."));
       });
-    } catch (error) { console.warn("El registro remoto est� guardado, pero no se pudo limpiar su copia local pendiente.", error); }
+    } catch (error) { console.warn("El registro remoto está guardado, pero no se pudo limpiar su copia local pendiente.", error); }
   }
   async function readOutboxItems() {
     try {
@@ -224,10 +224,10 @@
       return await new Promise((resolve, reject) => {
         const request = database.transaction("pending", "readonly").objectStore("pending").getAll();
         request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : []);
-        request.onerror = () => reject(request.error || new Error("No se pudo leer la cola de sincronizaci�n."));
+        request.onerror = () => reject(request.error || new Error("No se pudo leer la cola de sincronización."));
       });
     } catch (error) {
-      console.warn("No se pudo leer la cola local de sincronizaci�n.", error);
+      console.warn("No se pudo leer la cola local de sincronización.", error);
       return [];
     }
   }
@@ -236,7 +236,7 @@
       persistentStoragePromise = (async () => {
         try {
           if (global.navigator?.storage?.persist) return await global.navigator.storage.persist();
-        } catch (error) { console.info("El navegador no concedi� almacenamiento persistente; IndexedDB seguir� funcionando normalmente."); }
+        } catch (error) { console.info("El navegador no concedió almacenamiento persistente; IndexedDB seguirá funcionando normalmente."); }
         return false;
       })();
     }
@@ -260,8 +260,8 @@
       const store = transaction.objectStore("images");
       writes.forEach(([key, images]) => store.put(images, key));
       transaction.oncomplete = resolve;
-      transaction.onerror = () => reject(transaction.error || new Error("No se pudieron conservar las fotograf�as."));
-      transaction.onabort = () => reject(transaction.error || new Error("Se cancel� el guardado de las fotograf�as."));
+      transaction.onerror = () => reject(transaction.error || new Error("No se pudieron conservar las fotografías."));
+      transaction.onabort = () => reject(transaction.error || new Error("Se canceló el guardado de las fotografías."));
     });
   }
   async function putTicketMedia(tickets) {
@@ -281,7 +281,7 @@
       writes.forEach(([key, images]) => store.put(images, key));
       transaction.oncomplete = resolve;
       transaction.onerror = () => reject(transaction.error || new Error("No se pudieron conservar las fotos de los tickets."));
-      transaction.onabort = () => reject(transaction.error || new Error("Se cancel� el guardado de las fotos de los tickets."));
+      transaction.onabort = () => reject(transaction.error || new Error("Se canceló el guardado de las fotos de los tickets."));
     });
   }
   function cacheTicketMedia(tickets) {
@@ -309,16 +309,16 @@
         if (prefix) {
           const request = store.getAllKeys();
           request.onsuccess = () => remove(request.result.filter(key => String(key).startsWith(String(keysOrPrefix))));
-          request.onerror = () => reject(request.error || new Error("No se pudieron liberar las fotograf�as locales."));
+          request.onerror = () => reject(request.error || new Error("No se pudieron liberar las fotografías locales."));
         } else remove(Array.isArray(keysOrPrefix) ? keysOrPrefix : [keysOrPrefix]);
         transaction.oncomplete = resolve;
-        transaction.onerror = () => reject(transaction.error || new Error("No se pudieron liberar las fotograf�as locales."));
-        transaction.onabort = () => reject(transaction.error || new Error("Se cancel� la liberaci�n de fotograf�as locales."));
+        transaction.onerror = () => reject(transaction.error || new Error("No se pudieron liberar las fotografías locales."));
+        transaction.onabort = () => reject(transaction.error || new Error("Se canceló la liberación de fotografías locales."));
       });
     } catch (error) {
-      // El guardado remoto ya est� confirmado; un fallo de limpieza no debe hacer
+      // El guardado remoto ya está confirmado; un fallo de limpieza no debe hacer
       // aparecer como fallido el registro ni borrar la copia en memoria.
-      console.warn("No se pudo liberar el espacio local de fotograf�as sincronizadas.", error);
+      console.warn("No se pudo liberar el espacio local de fotografías sincronizadas.", error);
     }
   }
   function stripTicketMedia(tickets) {
@@ -350,8 +350,8 @@
       else missingKeys.add(key);
     });
 
-    // Una sola conexi�n/transacci�n para todos los adjuntos que no est�n en RAM.
-    // Evita abrir una transacci�n IndexedDB por cada ticket en cada refresco.
+    // Una sola conexión/transacción para todos los adjuntos que no estén en RAM.
+    // Evita abrir una transacción IndexedDB por cada ticket en cada refresco.
     if (missingKeys.size) {
       try {
         const database = await openRecordMediaDb();
@@ -360,7 +360,7 @@
         const reads = [...missingKeys].map(key => new Promise((resolve, reject) => {
           const request = store.get(key);
           request.onsuccess = () => resolve([key, Array.isArray(request.result) ? request.result : null]);
-          request.onerror = () => reject(request.error || new Error("No se pudo recuperar una fotograf�a local."));
+          request.onerror = () => reject(request.error || new Error("No se pudo recuperar una fotografía local."));
         }));
         const results = await Promise.all(reads);
         results.forEach(([key, images]) => {
@@ -369,7 +369,7 @@
           imagesByKey.set(key, images);
         });
       } catch (error) {
-        // El ticket puede reintentarse sin fotos si el almacenamiento no est� disponible.
+        // El ticket puede reintentarse sin fotos si el almacenamiento no está disponible.
       }
     }
     return rows.map(ticket => {
@@ -408,7 +408,7 @@
         request.onerror = () => reject(request.error || new Error("No se pudieron depurar fotos de tickets eliminados."));
         transaction.oncomplete = resolve;
         transaction.onerror = () => reject(transaction.error || new Error("No se pudieron depurar fotos de tickets eliminados."));
-        transaction.onabort = () => reject(transaction.error || new Error("Se cancel� la depuraci�n de fotos de tickets."));
+        transaction.onabort = () => reject(transaction.error || new Error("Se canceló la depuración de fotos de tickets."));
       });
     } catch (error) { console.warn("No se pudieron depurar fotos de tickets eliminados.", error); }
     localStorage.setItem(TICKETS_KEY, JSON.stringify(stripTicketMedia(tickets)));
@@ -466,7 +466,7 @@
         records[recordKey] = stripRecordMedia(record);
         changed = true;
       } catch (error) {
-        console.warn("No se pudo mover las fotograf�as al almacenamiento local ampliado; se conserva la copia actual.", error);
+        console.warn("No se pudo mover las fotografías al almacenamiento local ampliado; se conserva la copia actual.", error);
       }
     }
     if (changed) {
@@ -495,8 +495,8 @@
         const store = transaction.objectStore("images");
         writes.forEach(([key, images]) => store.put(images, key));
         transaction.oncomplete = resolve;
-        transaction.onerror = () => reject(transaction.error || new Error("No se pudieron conservar las fotograf�as."));
-        transaction.onabort = () => reject(transaction.error || new Error("Se cancel� el guardado de las fotograf�as."));
+        transaction.onerror = () => reject(transaction.error || new Error("No se pudieron conservar las fotografías."));
+        transaction.onabort = () => reject(transaction.error || new Error("Se canceló el guardado de las fotografías."));
       });
     }
     const activeMediaKeys = new Set();
@@ -520,9 +520,9 @@
         request.onerror = () => reject(request.error || new Error("No se pudieron depurar fotos antiguas."));
         transaction.oncomplete = resolve;
         transaction.onerror = () => reject(transaction.error || new Error("No se pudieron depurar fotos antiguas."));
-        transaction.onabort = () => reject(transaction.error || new Error("Se cancel� la depuraci�n de fotos antiguas."));
+        transaction.onabort = () => reject(transaction.error || new Error("Se canceló la depuración de fotos antiguas."));
       });
-    } catch (error) { console.warn("No se pudieron depurar las fotograf�as eliminadas del registro.", error); }
+    } catch (error) { console.warn("No se pudieron depurar las fotografías eliminadas del registro.", error); }
     const records = parseLocal(RECORDS_KEY, {});
     records[recordKey] = stripRecordMedia(record);
     localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
@@ -556,7 +556,7 @@
         const reads = [...missingKeys].map(key => new Promise((resolve, reject) => {
           const request = store.get(key);
           request.onsuccess = () => resolve([key, Array.isArray(request.result) ? request.result : null]);
-          request.onerror = () => reject(request.error || new Error("No se pudo recuperar una fotograf�a local."));
+          request.onerror = () => reject(request.error || new Error("No se pudo recuperar una fotografía local."));
         }));
         (await Promise.all(reads)).forEach(([key, images]) => {
           if (!images?.length) return;
@@ -580,8 +580,8 @@
     const [restored] = await restoreRecordMediaBatch([{ recordKey, record }]);
     return restored || { maintenance: [], mileage: [] };
   }
-  // Mantiene el tama�o por debajo del l�mite m�ximo de filas que puede fijar
-  // Supabase REST; as� la paginaci�n no confunde una p�gina truncada con el final.
+  // Mantiene el tamaño por debajo del límite máximo de filas que puede fijar
+  // Supabase REST; así la paginación no confunde una página truncada con el final.
   async function queryRows(path, pageSize = 1000) {
     const token = auth()?.access_token;
     if (!token) return [];
@@ -611,7 +611,7 @@
     return queryRows(`knowledge_entries?select=id,legacy_id,kind,brand_legacy_id,brand_name,equipment_name,model,title,description,symptoms,resolution,url,thumbnail_url,duration,photos,created_by,updated_by,created_at,updated_at&order=updated_at.desc${suffix}`);
   }
   async function saveCommonKnowledgeEntry(entry) {
-    if (!entry || !entry.id || !entry.legacyId) throw new Error("El registro de contenido no tiene identificadores v�lidos.");
+    if (!entry || !entry.id || !entry.legacyId) throw new Error("El registro de contenido no tiene identificadores válidos.");
     const role = appSession()?.role;
     if (!["Administrador", "Supervisor"].includes(role)) throw new Error("Solo Administrador y Supervisor pueden gestionar este contenido.");
     const actorId = appSession()?.authId || auth()?.user?.id || null;
@@ -637,7 +637,7 @@
     };
     const rows = await postRows("knowledge_entries", [row], "legacy_id", "id,legacy_id,kind,brand_legacy_id,brand_name,equipment_name,model,title,description,symptoms,resolution,url,thumbnail_url,duration,photos,created_by,updated_by,created_at,updated_at");
     const saved = rows[0];
-    if (!saved?.id) throw new Error("Supabase no devolvi� el registro guardado.");
+    if (!saved?.id) throw new Error("Supabase no devolvió el registro guardado.");
     announceCommonKnowledgeChange();
     return saved;
   }
@@ -647,16 +647,16 @@
     await deleteRow("knowledge_entries", `legacy_id=eq.${encodeURIComponent(String(legacyId))}`);
     if (photoPaths.length) {
       try { await deleteCommonKnowledgeImages(photoPaths); }
-      catch (error) { console.warn("El registro se elimin�, pero algunas fotos quedaron pendientes de limpieza.", error); }
+      catch (error) { console.warn("El registro se eliminó, pero algunas fotos quedaron pendientes de limpieza.", error); }
     }
     announceCommonKnowledgeChange();
   }
   function createCommonKnowledgeUuid() { return global.crypto?.randomUUID?.() || "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, char => { const value = Math.random() * 16 | 0; return (char === "x" ? value : value & 3 | 8).toString(16); }); }
   function encodedStoragePath(path) { return String(path || "").split("/").map(encodeURIComponent).join("/"); }
   async function uploadCommonKnowledgeImage(entryId, blob, originalName = "fotografia", dimensions = {}) {
-    if (!(blob instanceof Blob) || !blob.size) throw new Error("La fotograf�a seleccionada est� vac�a.");
+    if (!(blob instanceof Blob) || !blob.size) throw new Error("La fotografía seleccionada está vacía.");
     const role = appSession()?.role;
-    if (!["Administrador", "Supervisor"].includes(role)) throw new Error("Solo Administrador y Supervisor pueden subir fotograf�as.");
+    if (!["Administrador", "Supervisor"].includes(role)) throw new Error("Solo Administrador y Supervisor pueden subir fotografías.");
     const mime = ["image/webp", "image/jpeg", "image/png"].includes(blob.type) ? blob.type : "image/jpeg";
     const extension = mime === "image/webp" ? "webp" : mime === "image/png" ? "png" : "jpg";
     const path = `${entryId}/${createCommonKnowledgeUuid()}.${extension}`;
@@ -665,7 +665,7 @@
       headers: { "Content-Type": mime, "cache-control": "31536000", "x-upsert": "false" },
       body: blob
     });
-    if (!response.ok) throw new Error(`No se pudo subir la fotograf�a (${response.status}): ${await response.text()}`);
+    if (!response.ok) throw new Error(`No se pudo subir la fotografía (${response.status}): ${await response.text()}`);
     return { path, name: String(originalName || "fotografia").slice(0, 180), type: mime, size: blob.size, width: Number(dimensions.width) || null, height: Number(dimensions.height) || null };
   }
   async function deleteCommonKnowledgeImages(paths = []) {
@@ -676,7 +676,7 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prefixes: uniquePaths })
     });
-    if (!response.ok) throw new Error(`No se pudieron eliminar las fotograf�as (${response.status}): ${await response.text()}`);
+    if (!response.ok) throw new Error(`No se pudieron eliminar las fotografías (${response.status}): ${await response.text()}`);
     uniquePaths.forEach(path => commonKnowledgePhotoUrls.delete(path));
   }
   async function getCommonKnowledgeImageUrls(paths = []) {
@@ -698,7 +698,7 @@
     if (value instanceof Blob) return value;
     const source = String(value || "");
     const match = source.match(/^data:(image\/(?:jpeg|png|webp));base64,([\s\S]+)$/i);
-    if (!match) throw new Error("Una fotograf�a de la inspecci�n no tiene un formato compatible.");
+    if (!match) throw new Error("Una fotografía de la inspección no tiene un formato compatible.");
     const binary = atob(match[2]);
     const bytes = new Uint8Array(binary.length);
     for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
@@ -715,23 +715,23 @@
       headers: { "Content-Type": blob.type, "cache-control": "31536000", "x-upsert": "true" },
       body: blob
     });
-    if (!response.ok) throw new Error(`No se pudo subir una foto de inspecci�n (${response.status}): ${await response.text()}`);
+    if (!response.ok) throw new Error(`No se pudo subir una foto de inspección (${response.status}): ${await response.text()}`);
     return { path, type: blob.type, size: blob.size };
   }
   async function saveInspectionBatch(siteLegacyId, inspectionId, entries = []) {
     const actor = appSession();
-    if (!actor?.authId || !inspectionId || !Array.isArray(entries) || !entries.length) throw new Error("La inspecci�n no contiene equipos para enviar.");
+    if (!actor?.authId || !inspectionId || !Array.isArray(entries) || !entries.length) throw new Error("La inspección no contiene equipos para enviar.");
     if (!["Administrador", "Supervisor"].includes(actor.role)) throw new Error("Solo el administrador o supervisor puede enviar inspecciones.");
     const siteUuid = await siteUuidForLegacy(siteLegacyId);
-    if (!siteUuid) throw new Error("La sede de la inspecci�n no est� vinculada a Supabase.");
+    if (!siteUuid) throw new Error("La sede de la inspección no está vinculada a Supabase.");
     const site = AdminStore.listSites().find(row => String(row.id) === String(siteLegacyId));
     const users = AdminStore.listUsers();
     const supervisor = actor.role === "Supervisor" ? users.find(row => row.authId === actor.authId) : users.find(row => row.id === site?.supervisorUserId);
-    const technician = users.find(row => row.id === site?.technicianUserId && row.role === "T�cnico")
-      || users.find(row => row.role === "T�cnico" && (row.siteIds || []).includes(String(siteLegacyId)));
+    const technician = users.find(row => row.id === site?.technicianUserId && row.role === "Técnico")
+      || users.find(row => row.role === "Técnico" && (row.siteIds || []).includes(String(siteLegacyId)));
     const saved = [];
     for (const entry of entries) {
-      if (!entry?.id || !entry.recordKey || !String(entry.finding || "").trim()) throw new Error("Un equipo de la inspecci�n tiene datos incompletos.");
+      if (!entry?.id || !entry.recordKey || !String(entry.finding || "").trim()) throw new Error("Un equipo de la inspección tiene datos incompletos.");
       const equipmentId = await equipmentForRecordKey(entry.recordKey);
       if (!equipmentId) throw new Error(`No se pudo vincular ${entry.equipment || "un equipo"} con la sede en Supabase.`);
       const photos = await Promise.all((Array.isArray(entry.photos) ? entry.photos.slice(0, 4) : [])
@@ -761,7 +761,7 @@
         updated_at: new Date().toISOString()
       };
       const result = await postRow("inspection_records", row, "legacy_id", "id,legacy_id,status,inspection_number,inspection_counter");
-      if (!result?.id) throw new Error(`Supabase no confirm� la inspecci�n de ${entry.equipment || "un equipo"}.`);
+      if (!result?.id) throw new Error(`Supabase no confirmó la inspección de ${entry.equipment || "un equipo"}.`);
       saved.push(result);
     }
     try { localStorage.setItem("smartfit.inspection.records.changed.v1", String(Date.now())); } catch (error) {}
@@ -779,7 +779,7 @@
   async function listCoordinatorInfrastructureSummary() {
     const actor = appSession();
     const authUserId = String(actor?.authId || auth()?.user?.id || "");
-    if (actor?.role !== "Coordinador" || !authUserId) throw new Error("Esta consulta est� disponible para perfiles Coordinador con sesi�n activa.");
+    if (actor?.role !== "Coordinador" || !authUserId) throw new Error("Esta consulta está disponible para perfiles Coordinador con sesión activa.");
     const [siteRows, profileRows, assignmentRows] = await Promise.all([
       getRows("sites", "id,legacy_id,name,region,internal_code,active"),
       getRows("profiles", "id,legacy_id,full_name,username,role,active"),
@@ -794,11 +794,11 @@
     const profilesById = new Map(profileRows.map(profile => [String(profile.id), profile]));
     const techniciansById = new Map();
     assignmentRows.forEach(assignment => {
-      if (assignment.assignment_role !== "T�cnico" || !siteByDatabaseId.has(String(assignment.site_id))) return;
+      if (assignment.assignment_role !== "Técnico" || !siteByDatabaseId.has(String(assignment.site_id))) return;
       const profile = profilesById.get(String(assignment.user_id));
       if (!profile || profile.active === false) return;
       const key = String(profile.legacy_id || profile.id);
-      const technician = techniciansById.get(key) || { id:key, name:profile.full_name || "T�cnico", username:profile.username || "", siteIds:[] };
+      const technician = techniciansById.get(key) || { id:key, name:profile.full_name || "Técnico", username:profile.username || "", siteIds:[] };
       const assignedSite = siteByDatabaseId.get(String(assignment.site_id));
       if (!technician.siteIds.includes(assignedSite.id)) technician.siteIds.push(assignedSite.id);
       techniciansById.set(key, technician);
@@ -825,7 +825,7 @@
   function requireInfrastructureAdmin() {
     const actor = appSession();
     if (actor?.role !== "Administrador" || !(actor.authId || auth()?.user?.id)) {
-      throw new Error("Solo un Administrador con sesi�n activa puede modificar el cat�logo de infraestructura.");
+      throw new Error("Solo un Administrador con sesión activa puede modificar el catálogo de infraestructura.");
     }
     return actor;
   }
@@ -834,7 +834,7 @@
     global.dispatchEvent(new CustomEvent("smartfit:infrastructure-catalog-changed"));
   }
   async function listInfrastructureCatalog() {
-    if (!auth()?.access_token) throw new Error("Inicia sesi�n para consultar el cat�logo de infraestructura.");
+    if (!auth()?.access_token) throw new Error("Inicia sesión para consultar el catálogo de infraestructura.");
     const [sectors, events] = await Promise.all([
       queryRows("infrastructure_sectors?select=id,sector_number,name,active,created_at,updated_at&active=eq.true&order=sector_number.asc"),
       queryRows("infrastructure_events?select=id,sector_id,name,sort_order,active,created_by,created_at,updated_at&active=eq.true&order=sector_id.asc,sort_order.asc,name.asc")
@@ -849,14 +849,14 @@
   }
   async function listInfrastructureVisits({ siteLegacyId = "", technicianOnly = false, summaryOnly = false, reportDays } = {}) {
     const actor = appSession();
-    if (!actor?.authId || !["Administrador", "Coordinador", "T�cnico"].includes(actor.role)) {
+    if (!actor?.authId || !["Administrador", "Coordinador", "Técnico"].includes(actor.role)) {
       throw new Error("Este perfil no tiene acceso a los informes de infraestructura.");
     }
     const filters = ["status=eq.complete"];
-    if (actor.role === "T�cnico" || technicianOnly) filters.push(`technician_id=eq.${encodeURIComponent(actor.authId)}`);
+    if (actor.role === "Técnico" || technicianOnly) filters.push(`technician_id=eq.${encodeURIComponent(actor.authId)}`);
     if (siteLegacyId) {
       const siteUuid = await siteUuidForLegacy(siteLegacyId);
-      if (!siteUuid) throw new Error("La sede seleccionada no est� vinculada a Supabase.");
+      if (!siteUuid) throw new Error("La sede seleccionada no está vinculada a Supabase.");
       filters.push(`site_id=eq.${encodeURIComponent(siteUuid)}`);
     }
     const columns = ["site_id", "visit_date", "technician_id", "technician_name", "site:sites!infrastructure_visits_site_id_fkey(name,legacy_id)"];
@@ -868,7 +868,7 @@
     for (let offset = 0; offset < reportDays.length; offset += 40) {
       const pairs = reportDays.slice(offset, offset + 40).map(([site, day]) => {
         if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(site) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) {
-          throw new Error("La sede o la fecha del informe es inv�lida. Vuelve a cargar el listado.");
+          throw new Error("La sede o la fecha del informe es inválida. Vuelve a cargar el listado.");
         }
         return "and(site_id.eq." + site + ",visit_date.eq." + day + ")";
       });
@@ -886,20 +886,20 @@
       });
       if (response.ok) return { path, type:blob.type, size:blob.size };
       if (![502, 503, 504, 544].includes(response.status)) {
-        throw new Error(`No se pudo subir la fotograf�a ${index + 1} del evento (c�digo ${response.status}).`);
+        throw new Error(`No se pudo subir la fotografía ${index + 1} del evento (código ${response.status}).`);
       }
-      if (attempt >= 2) throw new Error("El servidor sigue ocupado al guardar las fotos. Espera un momento y vuelve a pulsar �Guardar y cerrar sector�.");
+      if (attempt >= 2) throw new Error("El servidor sigue ocupado al guardar las fotos. Espera un momento y vuelve a pulsar «Guardar y cerrar sector».");
       await new Promise(resolve => setTimeout(resolve, 1000 * 2 ** attempt + Math.random() * 400));
     }
   }
   async function saveInfrastructureVisit(siteLegacyId, sector, eventEntries = [], visitDate = "") {
     const actor = appSession();
-    if (actor?.role !== "T�cnico" || !actor.authId) throw new Error("Solo el t�cnico asignado puede guardar una visita de infraestructura.");
+    if (actor?.role !== "Técnico" || !actor.authId) throw new Error("Solo el técnico asignado puede guardar una visita de infraestructura.");
     if (!sector?.id || !Number.isInteger(Number(sector.sector_number)) || !Array.isArray(eventEntries) || !eventEntries.length) {
       throw new Error("La visita debe incluir un sector y sus eventos.");
     }
     const siteUuid = await siteUuidForLegacy(siteLegacyId);
-    if (!siteUuid) throw new Error("La sede no est� vinculada a Supabase.");
+    if (!siteUuid) throw new Error("La sede no está vinculada a Supabase.");
     const eventIds = new Set();
     const allowedEvents = new Map((Array.isArray(sector.events) ? sector.events : []).map(event => [String(event.id), String(event.name || "").trim()]));
     const entries = eventEntries.map(entry => {
@@ -908,11 +908,11 @@
       const status = String(entry?.status || "").trim();
       const observations = String(entry?.observations || "").trim();
       const photos = Array.isArray(entry?.photos) ? entry.photos : [];
-      if (!eventId || eventIds.has(eventId)) throw new Error("La visita contiene un evento duplicado o no v�lido.");
+      if (!eventId || eventIds.has(eventId)) throw new Error("La visita contiene un evento duplicado o no válido.");
       eventIds.add(eventId);
       if (!allowedEvents.has(eventId) || allowedEvents.get(eventId) !== name) throw new Error("La visita incluye un evento que no pertenece al sector seleccionado.");
-      if (!name || !["Preventivo", "Correctivo", "Sin observaci�n"].includes(status)) throw new Error(`Completa el estado del evento "${name || "sin nombre"}".`);
-      if (photos.length > 2) throw new Error(`El evento "${name}" permite hasta 2 fotograf�as.`);
+      if (!name || !["Preventivo", "Correctivo", "Sin observación"].includes(status)) throw new Error(`Completa el estado del evento “${name || "sin nombre"}”.`);
+      if (photos.length > 2) throw new Error(`El evento “${name}” permite hasta 2 fotografías.`);
       return { eventId, name, status, observations, photos };
     });
     const visitId = global.crypto?.randomUUID?.();
@@ -924,7 +924,7 @@
     try {
       await postRow("infrastructure_visits", {
         id:visitId, site_id:siteUuid, sector_id:sectorSnapshot.id, sector_number:sectorSnapshot.number,
-        sector_name:sectorSnapshot.name, technician_id:actor.authId, technician_name:String(actor.name || "T�cnico"),
+        sector_name:sectorSnapshot.name, technician_id:actor.authId, technician_name:String(actor.name || "Técnico"),
         visit_date:cleanDate, status:"uploading", events:[]
       }, "id", "id");
       headerSaved = true;
@@ -944,7 +944,7 @@
         body:JSON.stringify({ events:savedEvents, status:"complete", completed_at:new Date().toISOString() })
       });
       const text = await response.text();
-      if (!response.ok || !text) throw new Error(`Supabase no confirm� el cierre de la visita (${response.status}): ${text}`);
+      if (!response.ok || !text) throw new Error(`Supabase no confirmó el cierre de la visita (${response.status}): ${text}`);
       announceInfrastructureCatalogChange();
       return JSON.parse(text)[0];
     } catch (error) {
@@ -965,13 +965,13 @@
         method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ paths:batch, expiresIn:3600 }),
         signal:global.AbortSignal?.timeout?.(60000)
       });
-      if (!response.ok) throw new Error(`No se pudo abrir una fotograf�a (${response.status}).`);
+      if (!response.ok) throw new Error(`No se pudo abrir una fotografía (${response.status}).`);
       const results = await response.json();
       for (const item of results) {
         const signed = item.signedURL || item.signedUrl;
         if (item.path && signed) urls[item.path] = signed.startsWith("http") ? signed : `${URL}/storage/v1${signed.startsWith("/") ? "" : "/"}${signed}`;
       }
-      if (batch.some(path => !urls[path])) throw new Error("Supabase no devolvi� todos los enlaces de las fotograf�as.");
+      if (batch.some(path => !urls[path])) throw new Error("Supabase no devolvió todos los enlaces de las fotografías.");
     }
     return urls;
   }
@@ -983,13 +983,13 @@
     if (id) row.id = id;
     else row.created_by = actor.authId || auth()?.user?.id;
     const result = await postRow("infrastructure_sectors", row, "id", "id,sector_number,name,active,created_at,updated_at");
-    if (!result?.id) throw new Error("Supabase no confirm� el guardado del sector.");
+    if (!result?.id) throw new Error("Supabase no confirmó el guardado del sector.");
     announceInfrastructureCatalogChange();
     return result;
   }
   async function deleteInfrastructureSector(id) {
     requireInfrastructureAdmin();
-    if (!id) throw new Error("El sector no tiene un identificador v�lido.");
+    if (!id) throw new Error("El sector no tiene un identificador válido.");
     await deleteRow("infrastructure_sectors", `id=eq.${encodeURIComponent(String(id))}`);
     announceInfrastructureCatalogChange();
   }
@@ -1005,13 +1005,13 @@
     if (id) row.id = id;
     else row.created_by = actor.authId || auth()?.user?.id;
     const result = await postRow("infrastructure_events", row, "id", "id,sector_id,name,sort_order,active,created_at,updated_at");
-    if (!result?.id) throw new Error("Supabase no confirm� el guardado del evento.");
+    if (!result?.id) throw new Error("Supabase no confirmó el guardado del evento.");
     announceInfrastructureCatalogChange();
     return result;
   }
   async function saveInfrastructureEvents(entries = []) {
     const actor = requireInfrastructureAdmin();
-    if (!Array.isArray(entries)) throw new Error("La lista de eventos no tiene un formato v�lido.");
+    if (!Array.isArray(entries)) throw new Error("La lista de eventos no tiene un formato válido.");
     if (!entries.length) return [];
     const sectorId = String(entries[0]?.sectorId || "");
     if (!sectorId || entries.some(entry => String(entry?.sectorId || "") !== sectorId)) throw new Error("Los eventos deben pertenecer al mismo sector.");
@@ -1032,7 +1032,7 @@
       return row;
     });
     const saved = await postRows("infrastructure_events", rows, "id", "id,sector_id,name,sort_order,active,created_by,created_at,updated_at");
-    if (saved.length !== rows.length) throw new Error("Supabase no confirm� todos los eventos.");
+    if (saved.length !== rows.length) throw new Error("Supabase no confirmó todos los eventos.");
     announceInfrastructureCatalogChange();
     return saved;
   }
@@ -1040,26 +1040,26 @@
     requireInfrastructureAdmin();
     const uniqueIds = [...new Set((Array.isArray(ids) ? ids : []).map(String).filter(id => /^[0-9a-f-]{36}$/i.test(id)))];
     if (!uniqueIds.length) return;
-    if (uniqueIds.length !== new Set(ids.map(String)).size) throw new Error("La lista de eventos a eliminar contiene identificadores no v�lidos.");
+    if (uniqueIds.length !== new Set(ids.map(String)).size) throw new Error("La lista de eventos a eliminar contiene identificadores no válidos.");
     await deleteRow("infrastructure_events", `id=in.(${uniqueIds.join(",")})`);
     announceInfrastructureCatalogChange();
   }
   async function deleteInfrastructureEvent(id) {
     requireInfrastructureAdmin();
-    if (!id) throw new Error("El evento no tiene un identificador v�lido.");
+    if (!id) throw new Error("El evento no tiene un identificador válido.");
     await deleteRow("infrastructure_events", `id=eq.${encodeURIComponent(String(id))}`);
     announceInfrastructureCatalogChange();
   }
   async function listPendingInspectionCounts() {
     const actor = appSession();
     const filters = ["status=not.in.(Ejecutado,Eliminado)", "deleted_at=is.null"];
-    if (actor?.role === "T�cnico" && actor.authId) filters.push(`technician_id=eq.${encodeURIComponent(String(actor.authId))}`);
+    if (actor?.role === "Técnico" && actor.authId) filters.push(`technician_id=eq.${encodeURIComponent(String(actor.authId))}`);
     const rows = await queryRows(`inspection_records?select=site_legacy_id,equipment_legacy_id,status,technician_id,deleted_at&${filters.join("&")}`);
     const counts = { sites: {}, equipment: {} };
     rows.forEach(row => {
       const status = String(row.status || "Pendiente").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es");
       if (!row.site_legacy_id || row.deleted_at || status === "ejecutado" || status === "eliminado") return;
-      if (actor?.role === "T�cnico" && String(row.technician_id || "") !== String(actor.authId || "")) return;
+      if (actor?.role === "Técnico" && String(row.technician_id || "") !== String(actor.authId || "")) return;
       const siteId = String(row.site_legacy_id);
       counts.sites[siteId] = (counts.sites[siteId] || 0) + 1;
       const equipmentKey = String(row.equipment_legacy_id || "");
@@ -1071,7 +1071,7 @@
     return signPhotoPaths(INSPECTION_BUCKET, paths);
   }
   async function updateInspectionStatus(recordId, status, correction = "") {
-    if (!["Pendiente", "En ejecuci�n", "Ejecutado", "Eliminado"].includes(status)) throw new Error("Estado de inspecci�n no v�lido.");
+    if (!["Pendiente", "En ejecución", "Ejecutado", "Eliminado"].includes(status)) throw new Error("Estado de inspección no válido.");
     const actor = appSession();
     const completed = status === "Ejecutado";
     const deleted = status === "Eliminado";
@@ -1080,9 +1080,9 @@
       body: JSON.stringify(Object.assign({ status, updated_at: new Date().toISOString() }, completed ? { correction: String(correction || "").trim() || null, corrected_by: actor?.authId || null, corrected_by_name: actor?.name || null, corrected_at: new Date().toISOString() } : {}, deleted ? { deleted_at: new Date().toISOString(), deleted_by: actor?.authId || null, deleted_by_name: actor?.name || null } : {}))
     });
     const text = await response.text();
-    if (!response.ok) throw new Error(`No se pudo actualizar la inspecci�n (${response.status}): ${text}`);
+    if (!response.ok) throw new Error(`No se pudo actualizar la inspección (${response.status}): ${text}`);
     const result = text ? JSON.parse(text) : [];
-    if (!result.length) throw new Error("No tienes acceso para actualizar esta inspecci�n.");
+    if (!result.length) throw new Error("No tienes acceso para actualizar esta inspección.");
     try { localStorage.setItem("smartfit.inspection.records.changed.v1", String(Date.now())); } catch (error) {}
     return result[0];
   }
@@ -1090,12 +1090,12 @@
     const now = new Date().toISOString();
     const response = await authorizedFetch(`${URL}/rest/v1/inspection_records?id=eq.${encodeURIComponent(String(recordId))}&status=eq.Pendiente`, {
       method: "PATCH", headers: { "Content-Type": "application/json", Prefer: "return=representation" },
-      body: JSON.stringify({ status: "En ejecuci�n", execution_started_at: now, updated_at: now })
+      body: JSON.stringify({ status: "En ejecución", execution_started_at: now, updated_at: now })
     });
     const text = await response.text();
-    if (!response.ok) throw new Error(`No se pudo iniciar la inspecci�n (${response.status}): ${text}`);
+    if (!response.ok) throw new Error(`No se pudo iniciar la inspección (${response.status}): ${text}`);
     const result = text ? JSON.parse(text) : [];
-    if (!result.length) throw new Error("La inspecci�n ya cambi� de estado o no tienes acceso para iniciarla.");
+    if (!result.length) throw new Error("La inspección ya cambió de estado o no tienes acceso para iniciarla.");
     try { localStorage.setItem("smartfit.inspection.records.changed.v1", String(Date.now())); } catch (error) {}
     return result[0];
   }
@@ -1133,7 +1133,7 @@
   }
   async function postRow(table, row, conflict = "legacy_id", returning = "id,legacy_id") {
     const token = auth()?.access_token;
-    if (!token) throw new Error("No hay una sesi�n autenticada de Supabase.");
+    if (!token) throw new Error("No hay una sesión autenticada de Supabase.");
     const response = await authorizedFetch(`${URL}/rest/v1/${table}?on_conflict=${encodeURIComponent(conflict)}&select=${encodeURIComponent(returning)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=representation" },
@@ -1150,7 +1150,7 @@
   async function postRows(table, rows, conflict = "legacy_id", returning = "id,legacy_id") {
     if (!Array.isArray(rows) || !rows.length) return [];
     const token = auth()?.access_token;
-    if (!token) throw new Error("No hay una sesi�n autenticada de Supabase.");
+    if (!token) throw new Error("No hay una sesión autenticada de Supabase.");
     const response = await authorizedFetch(`${URL}/rest/v1/${table}?on_conflict=${encodeURIComponent(conflict)}&select=${encodeURIComponent(returning)}`, {
       method: "POST",
       headers: {
@@ -1169,7 +1169,7 @@
   }
   async function deleteRow(table, filter) {
     const token = auth()?.access_token;
-    if (!token) throw new Error("No hay una sesi�n autenticada de Supabase.");
+    if (!token) throw new Error("No hay una sesión autenticada de Supabase.");
     const response = await authorizedFetch(`${URL}/rest/v1/${table}?${filter}`, {
       method: "DELETE",
       headers: { Prefer: "return=minimal" }
@@ -1185,11 +1185,11 @@
     const text = await response.text();
     if (!response.ok) throw new Error(`No se pudo actualizar en ${table} (${response.status}): ${text}`);
     const rows = text ? JSON.parse(text) : [];
-    if (!rows.length) throw new Error(`No se pudo actualizar en ${table}: el registro no est� disponible para esta cuenta.`);
+    if (!rows.length) throw new Error(`No se pudo actualizar en ${table}: el registro no está disponible para esta cuenta.`);
     return rows[0];
   }
   async function persistSite(site) {
-    if (!site || !site.id) throw new Error("No se encontr� la sede que se debe guardar.");
+    if (!site || !site.id) throw new Error("No se encontró la sede que se debe guardar.");
     const session = appSession();
     if (session?.role !== "Administrador") throw new Error("Solo un administrador puede guardar sedes e inventario.");
 
@@ -1203,7 +1203,7 @@
           if (!fixedAsset) continue;
           const normalized = fixedAsset.toLocaleLowerCase("es");
           if (requestedAssets.has(normalized)) {
-            throw new Error(`El activo fijo ${fixedAsset} est� repetido en los equipos de esta sede. Cada activo fijo debe pertenecer a un solo equipo.`);
+            throw new Error(`El activo fijo ${fixedAsset} está repetido en los equipos de esta sede. Cada activo fijo debe pertenecer a un solo equipo.`);
           }
           requestedAssets.set(normalized, fixedAsset);
         }
@@ -1221,7 +1221,7 @@
         const existing = existingByFixedAsset.get(normalized);
         if (existing && String(existing.site_id) !== String(existingSite?.id || "")) {
           const assignedSite = siteNameById.get(String(existing.site_id)) || "otra sede";
-          throw new Error(`El activo fijo ${fixedAsset} ya est� registrado en "${assignedSite}". No se guard� ning�n cambio para evitar duplicar o mover un equipo con historial.`);
+          throw new Error(`El activo fijo ${fixedAsset} ya está registrado en “${assignedSite}”. No se guardó ningún cambio para evitar duplicar o mover un equipo con historial.`);
         }
       }
     }
@@ -1233,7 +1233,7 @@
       region: String(site.region || "").trim() || null,
       active: site.active !== false
     });
-    if (!remoteSite?.id) throw new Error("Supabase no devolvi� el identificador de la sede guardada.");
+    if (!remoteSite?.id) throw new Error("Supabase no devolvió el identificador de la sede guardada.");
 
     const [brands, assignments] = await Promise.all([
       Array.isArray(site.equipment) ? getRows("brands", "id,legacy_id,name") : Promise.resolve([]),
@@ -1243,12 +1243,12 @@
     const remoteSites = preflightSites;
     const users = AdminStore.listUsers();
     const desiredAssignments = [];
-    for (const [role, localUserId] of [["T�cnico", site.technicianUserId], ["Supervisor", site.supervisorUserId], ["Coordinador", site.coordinatorUserId]]) {
+    for (const [role, localUserId] of [["Técnico", site.technicianUserId], ["Supervisor", site.supervisorUserId], ["Coordinador", site.coordinatorUserId]]) {
       if (!localUserId) continue;
       const localUser = users.find(user => String(user.id) === String(localUserId) && user.role === role && user.active);
-      if (!localUser) throw new Error(`No se encontr� el perfil activo de ${role.toLocaleLowerCase("es")} seleccionado para la sede.`);
+      if (!localUser) throw new Error(`No se encontró el perfil activo de ${role.toLocaleLowerCase("es")} seleccionado para la sede.`);
       const userId = await profileIdForLegacy(localUser.id, session);
-      if (!userId) throw new Error(`La cuenta de ${role.toLocaleLowerCase("es")} seleccionada a�n no est� vinculada a Supabase.`);
+      if (!userId) throw new Error(`La cuenta de ${role.toLocaleLowerCase("es")} seleccionada aún no está vinculada a Supabase.`);
       desiredAssignments.push({ site_id: remoteSite.id, user_id: userId, assignment_role: role });
     }
     if (desiredAssignments.length) {
@@ -1257,11 +1257,11 @@
     const desiredAssignmentKeys = new Set(desiredAssignments.map(row => `${row.assignment_role}::${row.user_id}`));
     for (const row of assignments) {
       const key = `${row.assignment_role}::${row.user_id}`;
-      if (["T�cnico", "Supervisor", "Coordinador"].includes(row.assignment_role) && !desiredAssignmentKeys.has(key)) {
+      if (["Técnico", "Supervisor", "Coordinador"].includes(row.assignment_role) && !desiredAssignmentKeys.has(key)) {
         await deleteRow("site_assignments", `site_id=eq.${encodeURIComponent(remoteSite.id)}&user_id=eq.${encodeURIComponent(row.user_id)}&assignment_role=eq.${encodeURIComponent(row.assignment_role)}`);
       }
     }
-    // Si el inventario no se modific� en el formulario, se conserva el remoto.
+    // Si el inventario no se modificó en el formulario, se conserva el remoto.
     if (!Array.isArray(site.equipment)) return remoteSite;
 
     const brandIdByLegacy = new Map(brands.map(row => [String(row.legacy_id || ""), row.id]));
@@ -1301,7 +1301,7 @@
       if (!fixedAsset) continue;
       const normalized = fixedAsset.toLocaleLowerCase("es");
       if (assetOccurrences.has(normalized)) {
-        throw new Error(`El activo fijo ${fixedAsset} est� repetido en los equipos de esta sede. Cada activo fijo debe pertenecer a un solo equipo.`);
+        throw new Error(`El activo fijo ${fixedAsset} está repetido en los equipos de esta sede. Cada activo fijo debe pertenecer a un solo equipo.`);
       }
       assetOccurrences.set(normalized, fixedAsset);
     }
@@ -1319,17 +1319,17 @@
       if (existingByFixedAsset) {
         if (String(existingByFixedAsset.site_id) !== String(remoteSite.id)) {
           const assignedSite = siteNameById.get(String(existingByFixedAsset.site_id)) || "otra sede";
-          throw new Error(`El activo fijo ${fixedAsset} ya est� registrado en "${assignedSite}". No se guard� el inventario para evitar duplicar o mover un equipo con historial.`);
+          throw new Error(`El activo fijo ${fixedAsset} ya está registrado en “${assignedSite}”. No se guardó el inventario para evitar duplicar o mover un equipo con historial.`);
         }
         const existingByLegacyId = equipmentByLegacyId.get(String(row.legacy_id));
         if (existingByLegacyId && String(existingByLegacyId.id) !== String(existingByFixedAsset.id)) {
-          throw new Error(`El activo fijo ${fixedAsset} y su identificador de cat�logo apuntan a equipos distintos. Revisa la asignaci�n antes de guardar.`);
+          throw new Error(`El activo fijo ${fixedAsset} y su identificador de catálogo apuntan a equipos distintos. Revisa la asignación antes de guardar.`);
         }
         savedEquipment.push(await updateRow("equipment", existingByFixedAsset.id, row));
       } else {
         const existingByLegacyId = equipmentByLegacyId.get(String(row.legacy_id));
         if (existingByLegacyId && String(existingByLegacyId.site_id) !== String(remoteSite.id)) {
-          throw new Error(`El equipo ${row.name} ya est� vinculado a otra sede. No se guardaron cambios para evitar alterar su historial.`);
+          throw new Error(`El equipo ${row.name} ya está vinculado a otra sede. No se guardaron cambios para evitar alterar su historial.`);
         }
         newEquipment.push(row);
       }
@@ -1356,19 +1356,19 @@
   }
   async function recordAccess(user) {
     const token = auth()?.access_token;
-    if (!token) throw new Error("No hay una sesi�n autenticada para registrar el acceso.");
-    if (!user?.authId) throw new Error("El perfil no est� vinculado a una cuenta de Supabase Auth.");
+    if (!token) throw new Error("No hay una sesión autenticada para registrar el acceso.");
+    if (!user?.authId) throw new Error("El perfil no está vinculado a una cuenta de Supabase Auth.");
     const pending = readPendingAccessLogs();
     const entry = {
       id: global.crypto?.randomUUID?.() || `access-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       authId: String(user.authId),
       name: String(user.name || "Usuario"),
-      username: String(user.username || "-"),
+      username: String(user.username || "—"),
       role: String(user.role || "Usuario"),
       queuedAt: new Date().toISOString()
     };
     pending.push(entry);
-    if (!savePendingAccessLogs(pending)) console.warn("No se pudo guardar la cola local de accesos; el inicio de sesi�n continuar�.");
+    if (!savePendingAccessLogs(pending)) console.warn("No se pudo guardar la cola local de accesos; el inicio de sesión continuará.");
     global.AdminStore?.recordAccess(user, entry.id);
     return { queued: true };
   }
@@ -1402,9 +1402,9 @@
             details: { full_name: entry.name, username: entry.username, role: entry.role, client_event_id: entry.id }
           })
         });
-        if (!response.ok) throw new Error(`No se pudo sincronizar el inicio de sesi�n (${response.status}): ${await response.text()}`);
+        if (!response.ok) throw new Error(`No se pudo sincronizar el inicio de sesión (${response.status}): ${await response.text()}`);
         pending = pending.filter(item => item.id !== entry.id);
-        if (!savePendingAccessLogs(pending)) console.warn("No se pudo actualizar la cola local de accesos despu�s de sincronizar.");
+        if (!savePendingAccessLogs(pending)) console.warn("No se pudo actualizar la cola local de accesos después de sincronizar.");
         synced += 1;
       }
       return { synced };
@@ -1421,8 +1421,8 @@
       script.async = true;
       script.onload = () => global.supabase?.createClient
         ? resolve(global.supabase)
-        : reject(new Error("El cliente de Supabase no qued� disponible."));
-      script.onerror = () => reject(new Error("No se pudo cargar el cliente de sincronizaci�n en tiempo real."));
+        : reject(new Error("El cliente de Supabase no quedó disponible."));
+      script.onerror = () => reject(new Error("No se pudo cargar el cliente de sincronización en tiempo real."));
       document.head.appendChild(script);
     }).catch(error => {
       realtimeLibraryPromise = null;
@@ -1436,11 +1436,11 @@
     try {
       await loadRealtimeLibrary();
     } catch (error) {
-      console.warn("La carga de datos termin�, pero no se pudo iniciar la sincronizaci�n en vivo.", error);
+      console.warn("La carga de datos terminó, pero no se pudo iniciar la sincronización en vivo.", error);
       return false;
     }
     if (!global.supabase?.createClient) {
-      console.warn("No se pudo iniciar sincronizaci�n: falta cargar el cliente oficial de Supabase.");
+      console.warn("No se pudo iniciar sincronización: falta cargar el cliente oficial de Supabase.");
       return false;
     }
     realtimeClient = global.supabase.createClient(URL, KEY, {
@@ -1448,7 +1448,7 @@
       accessToken: async () => {
         try { return (await refreshAuth()).access_token; }
         catch (error) {
-          console.warn("No se pudo renovar la sesi�n de tiempo real.", error);
+          console.warn("No se pudo renovar la sesión de tiempo real.", error);
           return null;
         }
       }
@@ -1477,7 +1477,7 @@
           if (!result.skipped) global.dispatchEvent(new CustomEvent("smartfit:supabase-data-hydrated", { detail: { tables } }));
         } catch (error) {
           tables.forEach(table => pendingRealtimeTables.add(table));
-          console.warn("No se pudieron actualizar los datos en tiempo real; se reintentar� con el l�mite de frecuencia activo.", error);
+          console.warn("No se pudieron actualizar los datos en tiempo real; se reintentará con el límite de frecuencia activo.", error);
         } finally {
           if (pendingRealtimeTables.size) schedulePendingRealtimeRefresh();
         }
@@ -1508,10 +1508,10 @@
     // se vuelven a consultar por REST, donde Supabase aplica RLS por perfil.
     realtimeChannel.on("broadcast", { event: "smartfit-change" }, scheduleRefresh);
     realtimeChannel.subscribe((status, error) => {
-      // La carga inicial ya termin� antes de conectarse al canal. Evita repetir
+      // La carga inicial ya terminó antes de conectarse al canal. Evita repetir
       // de inmediato la descarga completa de tablas al abrir cada panel.
       if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-        console.warn("La sincronizaci�n en tiempo real no pudo conectarse.", error || status);
+        console.warn("La sincronización en tiempo real no pudo conectarse.", error || status);
       }
     });
     if (!global.__smartfitRealtimeVisibilityBound) {
@@ -1526,7 +1526,7 @@
   }
   async function manageUser(payload) {
     const token = auth()?.access_token;
-    if (!token) throw new Error("No hay una sesi�n autenticada de Supabase.");
+    if (!token) throw new Error("No hay una sesión autenticada de Supabase.");
     const response = await authorizedFetch(`${URL}/functions/v1/admin-manage-user`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1564,7 +1564,7 @@
       try { global.sessionStorage.removeItem(PENDING_KEY); } catch (error) {}
     } catch (error) {
       try { global.sessionStorage.setItem(PENDING_KEY, JSON.stringify(ownedValue)); }
-      catch (sessionError) { console.warn("La cola durable est� en IndexedDB; no se pudo actualizar su copia compacta.", sessionError); }
+      catch (sessionError) { console.warn("La cola durable está en IndexedDB; no se pudo actualizar su copia compacta.", sessionError); }
     }
   }
 
@@ -1620,8 +1620,8 @@
     if (type === "en servicio" || type.includes("reactiv")) return "En servicio";
     if (type.includes("correctivo")) return "Correctivo";
     if (type.includes("preventivo")) return "Preventivo";
-    if (type.includes("inspeccion")) return "Inspecci�n";
-    if (type.includes("lubric")) return "Lubricaci�n";
+    if (type.includes("inspeccion")) return "Inspección";
+    if (type.includes("lubric")) return "Lubricación";
     return "Otro";
   }
   function cleanMetadata(value, photoField) {
@@ -1636,25 +1636,25 @@
 
   async function persistTicket(ticket) {
     const actor = appSession();
-    if (!actor?.authId || !ticket?.id) throw new Error("No se identific� la sesi�n o el ticket.");
+    if (!actor?.authId || !ticket?.id) throw new Error("No se identificó la sesión o el ticket.");
     const siteUuid = await siteUuidForLegacy(ticket.siteId);
-    if (!siteUuid) throw new Error("La sede del ticket todav�a no est� vinculada a Supabase.");
+    if (!siteUuid) throw new Error("La sede del ticket todavía no está vinculada a Supabase.");
     const existing = await lookupOne("tickets", "id,created_by,technician_id,technician_name,metadata,photos", "legacy_id", ticket.id);
     const site = AdminStore.listSites().find(row => String(row.id) === String(ticket.siteId));
     const equipmentId = ticket.machineRecordKey ? await equipmentForRecordKey(ticket.machineRecordKey) : null;
     const creatorId = existing?.created_by || await profileIdForLegacy(ticket.createdById || ticket.leaderId, actor) || actor.authId;
     const supervisorId = await profileIdForLegacy(ticket.supervisorId || site?.supervisorUserId, actor);
-    // Los guardados de estado o datos del ticket no deben revertir una reasignaci�n
-    // que ya hizo el supervisor o el administrador en otra sesi�n.
+    // Los guardados de estado o datos del ticket no deben revertir una reasignación
+    // que ya hizo el supervisor o el administrador en otra sesión.
     const technicianId = existing?.technician_id || await profileIdForLegacy(ticket.technicianId || site?.technicianUserId, actor);
     const leaderId = await profileIdForLegacy(ticket.leaderId, actor);
     const ticketDate = String(ticket.date || ticket.createdAt || new Date().toISOString()).slice(0, 10);
     const ticketType = cleanName(ticket.type).includes("infraestructura") ? "Infraestructura" : "Mantenimiento";
     const statusName = cleanName(ticket.status || "Pendiente");
-    const status = statusName.includes("ejecucion") ? "En ejecuci�n" : statusName.includes("ejecutad") ? "Ejecutado" : statusName.includes("cerrad") ? "Cerrado" : statusName.includes("rechaz") ? "Rechazado" : "Pendiente";
+    const status = statusName.includes("ejecucion") ? "En ejecución" : statusName.includes("ejecutad") ? "Ejecutado" : statusName.includes("cerrad") ? "Cerrado" : statusName.includes("rechaz") ? "Rechazado" : "Pendiente";
     const incomingPhotos = Array.isArray(ticket.images) ? ticket.images.slice(0, 4) : [];
-    // Una actualizaci�n de estado o metadatos desde otro dispositivo suele traer
-    // images=[] porque no tiene la cach� local. En ese caso conserva lo remoto.
+    // Una actualización de estado o metadatos desde otro dispositivo suele traer
+    // images=[] porque no tiene la caché local. En ese caso conserva lo remoto.
     const photos = incomingPhotos.length
       ? incomingPhotos
       : Array.isArray(existing?.photos) ? existing.photos.slice(0, 4) : incomingPhotos;
@@ -1675,7 +1675,7 @@
     }, "legacy_id", "id,photos");
     const savedPhotos = Array.isArray(savedTicket?.photos) ? savedTicket.photos : [];
     if (!savedTicket?.id || savedPhotos.length !== photos.length || !photos.every((photo, index) => savedPhotos[index] === photo)) {
-      throw new Error("Supabase no confirm� todas las fotograf�as del ticket. Se conservar� la copia local para reintentar.");
+      throw new Error("Supabase no confirmó todas las fotografías del ticket. Se conservará la copia local para reintentar.");
     }
     const mediaKey = `ticket::${ticket.id}`;
     await deleteStoredMedia(mediaKey);
@@ -1683,7 +1683,7 @@
   }
   async function assignTicketTechnician(ticketId, technicianId) {
     if (!String(ticketId || "").trim() || !String(technicianId || "").trim()) {
-      throw new Error("Selecciona el ticket y el t�cnico que se asignar�.");
+      throw new Error("Selecciona el ticket y el técnico que se asignará.");
     }
     const response = await authorizedFetch(`${URL}/rest/v1/rpc/assign_ticket_technician`, {
       method: "POST",
@@ -1694,12 +1694,12 @@
     if (!response.ok) {
       let message = text;
       try { const data = JSON.parse(text); message = data.message || data.details || data.error || text; } catch (error) {}
-      throw new Error(`No se pudo asignar el t�cnico (${response.status}): ${message}`);
+      throw new Error(`No se pudo asignar el técnico (${response.status}): ${message}`);
     }
     return text ? JSON.parse(text) : {};
   }
   async function listAssignableTicketTechnicians(ticketId) {
-    if (!String(ticketId || "").trim()) throw new Error("No se identific� el ticket.");
+    if (!String(ticketId || "").trim()) throw new Error("No se identificó el ticket.");
     const response = await authorizedFetch(`${URL}/rest/v1/rpc/list_assignable_ticket_technicians`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1709,7 +1709,7 @@
     if (!response.ok) {
       let message = text;
       try { const data = JSON.parse(text); message = data.message || data.details || data.error || text; } catch (error) {}
-      throw new Error(`No se pudo cargar la n�mina de t�cnicos (${response.status}): ${message}`);
+      throw new Error(`No se pudo cargar la nómina de técnicos (${response.status}): ${message}`);
     }
     const rows = text ? JSON.parse(text) : [];
     return Array.isArray(rows) ? rows : [];
@@ -1719,16 +1719,16 @@
     const actor = appSession();
     const siteLegacyId = String(recordKey).split("::")[0];
     const siteUuid = await siteUuidForLegacy(siteLegacyId);
-    if (!actor?.authId || !siteUuid || !entry?.id) throw new Error("No se pudo vincular el evento con una sesi�n y sede v�lidas.");
+    if (!actor?.authId || !siteUuid || !entry?.id) throw new Error("No se pudo vincular el evento con una sesión y sede válidas.");
     const legacyId = `${recordKey}::maintenance::${entry.id}`;
     const incomingPhotos = Array.isArray(entry.images) ? entry.images.slice(0, 4) : [];
     // No descargar las fotos para guardar cambios de texto. Si el registro ya
-    // existe y la galer�a no cambi�, omitir `photos` en el upsert conserva el
-    // valor remoto y evita transferir im�genes en cada sincronizaci�n.
+    // existe y la galería no cambió, omitir `photos` en el upsert conserva el
+    // valor remoto y evita transferir imágenes en cada sincronización.
     const existing = await lookupOne("maintenance_events", "id,registered_by,created_at", "legacy_id", legacyId);
     const site = AdminStore.listSites().find(row => String(row.id) === siteLegacyId);
     const ticketUuid = Array.isArray(entry.ticketIds) && entry.ticketIds.length ? await ticketUuidForLegacy(entry.ticketIds[0]) : null;
-    const technician = AdminStore.listUsers().find(user => user.name === entry.technician && user.role === "T�cnico");
+    const technician = AdminStore.listUsers().find(user => user.name === entry.technician && user.role === "Técnico");
     const supervisor = AdminStore.listUsers().find(user => user.id === site?.supervisorUserId) || AdminStore.listUsers().find(user => user.name === site?.supervisor && user.role === "Supervisor");
     const equipment = localEquipmentForRecordKey(recordKey) || {};
     const date = String(entry.date || entry.recordedAt || new Date().toISOString()).slice(0, 10);
@@ -1746,8 +1746,8 @@
       created_at: existing?.created_at || entry.recordedAt || new Date().toISOString(), updated_at: new Date().toISOString(),
       metadata: Object.assign({}, cleanMetadata(entry, "images"), { smartfit_origin_client_id: realtimeClientId() })
     }
-    // En una edici�n de texto, omitir photos conserva las fotos existentes.
-    // Para un registro nuevo o una galer�a editada, s� se env�a el arreglo.
+    // En una edición de texto, omitir photos conserva las fotos existentes.
+    // Para un registro nuevo o una galería editada, sí se envía el arreglo.
     if (entry.imagesChanged || !existing) row.photos = incomingPhotos;
     const includesPhotos = Object.prototype.hasOwnProperty.call(row, "photos");
     const saved = await postRow(
@@ -1756,10 +1756,10 @@
       "legacy_id",
       includesPhotos ? "id,photos_count" : "id"
     );
-    if (!saved?.id) throw new Error("Supabase no confirm� el guardado del mantenimiento. Se conservar� la copia local para reintentar.");
+    if (!saved?.id) throw new Error("Supabase no confirmó el guardado del mantenimiento. Se conservará la copia local para reintentar.");
     if (includesPhotos && Number(saved.photos_count) !== incomingPhotos.length) {
       throw new Error(
-        `Supabase confirm� ${Number(saved.photos_count) || 0} de ${incomingPhotos.length} fotos. Se conservar� la copia local y se reintentar�.`
+        `Supabase confirmó ${Number(saved.photos_count) || 0} de ${incomingPhotos.length} fotos. Se conservará la copia local y se reintentará.`
       );
     }
     const ticketIds = [...new Set(Array.isArray(entry.ticketIds) ? entry.ticketIds : [])];
@@ -1778,11 +1778,11 @@
     const actor = appSession();
     const siteLegacyId = String(recordKey).split("::")[0];
     const siteUuid = await siteUuidForLegacy(siteLegacyId);
-    if (!actor?.authId || !siteUuid || !entry?.id) throw new Error("No se pudo vincular el kilometraje con una sesi�n y sede v�lidas.");
+    if (!actor?.authId || !siteUuid || !entry?.id) throw new Error("No se pudo vincular el kilometraje con una sesión y sede válidas.");
     const legacyId = `${recordKey}::mileage::${entry.id}`;
     const existing = await lookupOne("mileage_records", "id,registered_by", "legacy_id", legacyId);
     const site = AdminStore.listSites().find(row => String(row.id) === siteLegacyId);
-    const technician = AdminStore.listUsers().find(user => user.name === entry.technician && user.role === "T�cnico");
+    const technician = AdminStore.listUsers().find(user => user.name === entry.technician && user.role === "Técnico");
     const supervisor = AdminStore.listUsers().find(user => user.id === site?.supervisorUserId) || AdminStore.listUsers().find(user => user.name === site?.supervisor && user.role === "Supervisor");
     const equipment = localEquipmentForRecordKey(recordKey) || {};
     const date = String(entry.date || entry.recordedAt || new Date().toISOString()).slice(0, 10);
@@ -1801,7 +1801,7 @@
 
   async function postLinks(eventId, links) {
     const token = auth()?.access_token;
-    if (!token) throw new Error("No hay una sesi�n autenticada de Supabase.");
+    if (!token) throw new Error("No hay una sesión autenticada de Supabase.");
     const response = await authorizedFetch(`${URL}/rest/v1/maintenance_event_tickets?on_conflict=event_id,ticket_id`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
@@ -1893,7 +1893,7 @@
         const oldIds = new Set((before?.[kind] || []).map(entry => String(entry.id)));
         const newIds = new Set((after?.[kind] || []).map(entry => String(entry.id)));
         oldIds.forEach(id => { if (!newIds.has(id)) deleted[kind].push(id); });
-        // Los IDs nuevos o modificados tambi�n deben reintentarse despu�s de
+        // Los IDs nuevos o modificados también deben reintentarse después de
         // una falla de red; la cola cubre tanto altas/ediciones como borrados.
         newIds.forEach(id => {
           const oldEntry = (before?.[kind] || []).find(entry => String(entry.id) === id);
@@ -1988,8 +1988,8 @@
       const imagesByLegacyId = {};
       let remoteError = null;
       if (auth()?.access_token) {
-        // Mant�n las respuestas peque�as: las fotos viajan como JSON y varios
-        // eventos con adjuntos pueden superar l�mites de memoria/red del m�vil.
+        // Mantén las respuestas pequeñas: las fotos viajan como JSON y varios
+        // eventos con adjuntos pueden superar límites de memoria/red del móvil.
         try {
           const chunks = [];
           for (let offset = 0; offset < ids.length; offset += 2) chunks.push(ids.slice(offset, offset + 2));
@@ -2067,7 +2067,7 @@
       if (!auth()?.access_token) return;
       if (global.navigator && global.navigator.onLine === false) return;
       if (global.document?.visibilityState === "hidden") return;
-      flushPending().catch(error => console.warn("No se pudieron sincronizar los cambios al recuperar la conexi�n.", error));
+      flushPending().catch(error => console.warn("No se pudieron sincronizar los cambios al recuperar la conexión.", error));
     };
     global.addEventListener("online", retryPendingWhenReady);
     global.addEventListener("pageshow", retryPendingWhenReady);
@@ -2241,8 +2241,8 @@
 
   async function hydrateNow(refreshTables = null) {
     if (!auth()?.access_token) return { skipped: true };
-    // Inicializa IndexedDB a la vez que se consulta Supabase. La preparaci�n
-    // sigue complet�ndose antes de combinar/restaurar registros con fotograf�as.
+    // Inicializa IndexedDB a la vez que se consulta Supabase. La preparación
+    // sigue completándose antes de combinar/restaurar registros con fotografías.
     const localStorageReady = Promise.all([prepareMachineRecordStorage(), prepareTicketStorage()]);
     const currentActorId = appSession()?.authId || auth()?.user?.id || "";
     const durableOutboxPromise = readOutboxItems().then(items => items.filter(item => item?.actorId && item.actorId === currentActorId));
@@ -2259,7 +2259,7 @@
       profiles: () => getRows("profiles", "id,legacy_id,full_name,username,role,active,password_change_required,updated_at"),
       site_assignments: () => getRows("site_assignments", "site_id,user_id,assignment_role"),
       admin_user_access: () => getRows("admin_user_access", "profile_id,email").catch(error => {
-        console.warn("No se pudo consultar el directorio de correos de administraci�n; se contin�a cargando el panel.", error);
+        console.warn("No se pudo consultar el directorio de correos de administración; se continúa cargando el panel.", error);
         return [];
       }),
       audit_log: () => queryRows("audit_log?select=id,actor_id,action,entity_id,details,created_at&action=eq.login_success&order=created_at.desc", 15)
@@ -2293,8 +2293,8 @@
     const refreshUsers = fullHydration || ["profiles", "site_assignments", "sites", "tickets", "admin_user_access"].some(table => changed.has(table));
     const refreshAccessHistory = fullHydration || changed.has("audit_log");
     const siteIdToLegacy = new Map(sites.map(row => [row.id, String(row.legacy_id || "")]));
-    // La funci�n de login devuelve asignaciones como UUID de Supabase; las vistas locales
-    // trabajan con legacy_id. Traducirlas aqu� conserva el alcance por sede del supervisor.
+    // La función de login devuelve asignaciones como UUID de Supabase; las vistas locales
+    // trabajan con legacy_id. Traducirlas aquí conserva el alcance por sede del supervisor.
     if (refreshUsers) {
       for (const key of ["smartfit.site.session", "smartfit.leader.session", "smartfit.admin.session"]) {
         const session = parseLocalSession(key);
@@ -2316,10 +2316,10 @@
       assignmentSitesByUser.set(row.user_id, list);
     });
     // El acceso temporal derivado de tickets se agrega solo al usuario de esta
-    // sesi�n; nunca se mezcla con las asignaciones permanentes de los perfiles.
+    // sesión; nunca se mezcla con las asignaciones permanentes de los perfiles.
     const temporaryTicketSitesByUser = new Map();
     if (refreshUsers) {
-      const activeTicketStatuses = new Set(["Pendiente", "En ejecuci�n", "Ejecutado"]);
+      const activeTicketStatuses = new Set(["Pendiente", "En ejecución", "Ejecutado"]);
       tickets.forEach(ticket => {
         if (!ticket.technician_id || !ticket.site_id || !activeTicketStatuses.has(ticket.status)) return;
         const siteLegacyId = siteIdToLegacy.get(ticket.site_id);
@@ -2333,7 +2333,7 @@
     if (refreshUsers && currentAuthUserId) {
       for (const key of ["smartfit.site.session", "smartfit.leader.session", "smartfit.admin.session"]) {
         const session = parseLocalSession(key);
-        if (session?.authId !== currentAuthUserId || session.role !== "T�cnico") continue;
+        if (session?.authId !== currentAuthUserId || session.role !== "Técnico") continue;
         const permanentSiteIds = [...(assignmentSitesByUser.get(currentAuthUserId) || [])];
         const temporaryTicketSiteIds = [...(temporaryTicketSitesByUser.get(currentAuthUserId) || [])];
         const siteIds = [...permanentSiteIds];
@@ -2398,7 +2398,7 @@
         eventId: String(row.details?.client_event_id || ""),
         userId: String(row.actor_id || row.entity_id || ""),
         name: String(row.details?.full_name || "Usuario"),
-        username: String(row.details?.username || "-"),
+        username: String(row.details?.username || "—"),
         role: String(row.details?.role || "Usuario"),
         accessedAt: row.created_at
       }));
@@ -2511,9 +2511,9 @@
       };
       for (const [recordKey, remoteRecord] of Object.entries(hydratedRecords)) {
         const localRecord = mergedRecords[recordKey] || { maintenance: [], mileage: [] };
-        // Los registros remotos pueden tener photos=[] cuando una sincronizaci�n
-        // anterior subi� el evento, pero no sus adjuntos. Recupera los originales
-        // de IndexedDB antes de reemplazar la cach� local con la respuesta remota.
+        // Los registros remotos pueden tener photos=[] cuando una sincronización
+        // anterior subió el evento, pero no sus adjuntos. Recupera los originales
+        // de IndexedDB antes de reemplazar la caché local con la respuesta remota.
         const localWithMedia = localMediaByRecord.get(recordKey) || localRecord;
         const remoteWithRecoveredMedia = { maintenance: [], mileage: [] };
         const syncedMediaKeys = [];
@@ -2539,7 +2539,7 @@
           remoteWithRecoveredMedia[kind] = remoteItems;
           if (localImagesToKeep.length) {
             try { await putRecordMedia(recordKey, { [kind]: localImagesToKeep }); }
-            catch (error) { console.warn("No se pudieron conservar fotograf�as pendientes de sincronizaci�n.", error); }
+            catch (error) { console.warn("No se pudieron conservar fotografías pendientes de sincronización.", error); }
           }
           const remoteIds = new Set(remoteItems.map(item => String(item.id)));
           // A local entry missing remotely can be a save interrupted before its
@@ -2560,7 +2560,7 @@
           ? overlayOutboxRecord(mergedRecord, durableRecord, durableWithMedia)
           : mergedRecord;
       }
-      // Tambi�n reintenta copias locales de sedes que todav�a no aparecen entre
+      // También reintenta copias locales de sedes que todavía no aparecen entre
       // los eventos remotos para esta cuenta.
       for (const [recordKey, localRecord] of Object.entries(mergedRecords)) {
         if (hydratedRecords[recordKey]) continue;
@@ -2607,7 +2607,7 @@
           const result = await hydrate({ tables });
           if (!result.skipped) global.dispatchEvent(new CustomEvent("smartfit:supabase-data-hydrated", { detail: { tables } }));
         } catch (error) {
-          console.warn("No se pudieron aplicar todos los cambios recibidos durante la sincronizaci�n.", error);
+          console.warn("No se pudieron aplicar todos los cambios recibidos durante la sincronización.", error);
         }
       });
     });
@@ -2619,4 +2619,3 @@
 
   global.SmartFitSupabaseData = { hydrate, manageUser, persistSite, persistBrand, deleteBrand, deleteSite, recordAccess, syncPendingAccessLogs, startRealtimeSync, persistTicket: persistTicketQueued, assignTicketTechnician, listAssignableTicketTechnicians, persistMachineRecord, retryPending: flushPending, getReportImages, loadMachineRecordMedia, prepareMachineRecordStorage, writeMachineRecordCache, getMachineRecordWithCachedMediaSync, prepareTicketStorage, writeTicketCache, getTicketsWithCachedMediaSync, listCommonKnowledgeEntries, saveCommonKnowledgeEntry, uploadCommonKnowledgeImage, deleteCommonKnowledgeImages, getCommonKnowledgeImageUrls, saveInspectionBatch, listInspectionRecords, listCoordinatorInfrastructureSummary, listInfrastructureCatalog, listInfrastructureVisits, saveInfrastructureVisit, getInfrastructurePhotoUrls, saveInfrastructureSector, deleteInfrastructureSector, saveInfrastructureEvent, saveInfrastructureEvents, deleteInfrastructureEvents, deleteInfrastructureEvent, listPendingInspectionCounts, getInspectionPhotoUrls, updateInspectionStatus, startInspectionExecution, importLocalCommonKnowledge };
 })(window);
-
