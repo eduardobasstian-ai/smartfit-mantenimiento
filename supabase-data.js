@@ -151,13 +151,19 @@
       .map(key => { try { return JSON.parse(sessionStorage.getItem(key) || "null"); } catch (error) { return null; } })
       .filter(Boolean);
     try {
-      const token = auth()?.access_token || "";
+      const currentAuth = auth();
+      const token = currentAuth?.access_token || "";
       const payload = token.split(".")[1];
-      const claims = payload ? JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) : null;
-      const matching = sessions.find(value => value.authId === claims?.sub);
-      if (matching) return matching;
-    } catch (error) { /* se usa la sesión disponible abajo */ }
-    return sessions[0] || null;
+      if (!payload) return null;
+      const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+      const padded = base64 + "=".repeat((4 - base64.length % 4) % 4);
+      const binary = atob(padded);
+      const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+      const claims = JSON.parse(global.TextDecoder ? new TextDecoder().decode(bytes) : binary);
+      const subject = String(claims?.sub || "");
+      if (!subject || (currentAuth?.user?.id && String(currentAuth.user.id) !== subject)) return null;
+      return sessions.find(value => String(value.authId || "") === subject) || null;
+    } catch (error) { return null; }
   }
   function parseLocal(key, fallback) {
     try { const value = JSON.parse(localStorage.getItem(key) || ""); return value ?? fallback; }
@@ -894,7 +900,8 @@
   }
   async function saveInfrastructureVisit(siteLegacyId, sector, eventEntries = [], visitDate = "") {
     const actor = appSession();
-    if (actor?.role !== "Técnico" || !actor.authId) throw new Error("Solo el técnico asignado puede guardar una visita de infraestructura.");
+    if (!actor?.authId) throw new Error("No se pudo identificar tu sesión activa. Actualiza la página y vuelve a intentarlo; si continúa, cierra sesión e ingresa nuevamente.");
+    if (actor.role !== "Técnico") throw new Error("La sesión activa no corresponde al perfil Técnico. Ingresa con la cuenta de técnico para guardar esta visita.");
     if (!sector?.id || !Number.isInteger(Number(sector.sector_number)) || !Array.isArray(eventEntries) || !eventEntries.length) {
       throw new Error("La visita debe incluir un sector y sus eventos.");
     }
@@ -2619,3 +2626,4 @@
 
   global.SmartFitSupabaseData = { hydrate, manageUser, persistSite, persistBrand, deleteBrand, deleteSite, recordAccess, syncPendingAccessLogs, startRealtimeSync, persistTicket: persistTicketQueued, assignTicketTechnician, listAssignableTicketTechnicians, persistMachineRecord, retryPending: flushPending, getReportImages, loadMachineRecordMedia, prepareMachineRecordStorage, writeMachineRecordCache, getMachineRecordWithCachedMediaSync, prepareTicketStorage, writeTicketCache, getTicketsWithCachedMediaSync, listCommonKnowledgeEntries, saveCommonKnowledgeEntry, uploadCommonKnowledgeImage, deleteCommonKnowledgeImages, getCommonKnowledgeImageUrls, saveInspectionBatch, listInspectionRecords, listCoordinatorInfrastructureSummary, listInfrastructureCatalog, listInfrastructureVisits, saveInfrastructureVisit, getInfrastructurePhotoUrls, saveInfrastructureSector, deleteInfrastructureSector, saveInfrastructureEvent, saveInfrastructureEvents, deleteInfrastructureEvents, deleteInfrastructureEvent, listPendingInspectionCounts, getInspectionPhotoUrls, updateInspectionStatus, startInspectionExecution, importLocalCommonKnowledge };
 })(window);
+
