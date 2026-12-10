@@ -15,6 +15,8 @@
     .infra-report-filter input,.infra-report-filter select{width:100%;min-width:0;min-height:38px;padding:0 10px;border:1px solid #383b47;border-radius:9px;background:#111319;color:var(--text,#f5f5f7);font:inherit;font-size:12px}
     .infra-report-summary{display:flex;min-width:0;width:100%;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}
     .infra-report-count{min-width:0;color:var(--muted,#aeb2bf);font-size:12px}
+    .infra-report-error{padding:12px;margin:0 0 10px;border:1px solid #75333b;border-radius:10px;background:#4b2028;color:#ffb5b9;font-size:12px;line-height:1.5}
+    .infra-report-error button{margin-left:8px}
     .infra-loading:not([hidden]){display:grid;gap:8px;margin:10px 0;animation:infra-appear .15s .2s backwards}
     .infra-loading i{height:28px;border-radius:5px;background:var(--border,#343743);opacity:.55}
     @keyframes infra-appear{from{opacity:0}to{opacity:1}}
@@ -64,6 +66,7 @@
         ${isAdmin ? `<label class="infra-report-filter">Fecha<input data-filter="date" type="date"></label>${filter("site","Sede","Todas")}${filter("coordinator","Coordinador","Todos")}${filter("tech","Técnico","Todos")}` : filter("month","Mes","Todos los meses") + filter("year","Año","Todos los años")}
       </div>
       <div class="infra-report-summary"><span class="infra-report-count" data-infra-report-count>Cargando informes…</span><div class="infra-report-actions"><button type="button" data-infra-export="full" disabled>PDF Full</button><button type="button" data-infra-export="lite" disabled>PDF Lite</button><button type="button" data-infra-clear>Limpiar filtros</button></div></div>
+      <div class="infra-report-error" data-infra-error role="alert" hidden></div>
       <div class="infra-loading" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="infra-report-table-wrap" data-infra-table hidden>
         <table class="infra-report-table" aria-label="Informes diarios de infraestructura"><thead><tr>
@@ -209,6 +212,13 @@
     }
 
     host.addEventListener("click", async event => {
+      if (event.target.closest("[data-infra-retry]")) {
+        const button = event.target.closest("[data-infra-retry]");
+        button.disabled = true; button.textContent = "Cargando…";
+        try { await refresh(); }
+        catch (error) { showLoadError(error); }
+        return;
+      }
       const toggle = event.target.closest("[data-infra-report-key]");
       if (toggle) {
         if (toggle.checked) selected.add(toggle.dataset.infraReportKey);
@@ -232,7 +242,15 @@
       if (technicianOnly && !String(siteLegacyId ?? "").trim()) throw new Error("Selecciona una sede para ver sus informes.");
       const rows = await global.SmartFitSupabaseData.listInfrastructureVisits({siteLegacyId, technicianOnly, summaryOnly:true});
       visits = Array.isArray(rows) ? rows : [];
+      $("[data-infra-error]").hidden = true;
       selected.clear(); page = 1; updateFilters(); render(); return visits;
+    }
+    function showLoadError(error) {
+      const box = $("[data-infra-error]");
+      box.replaceChildren(document.createTextNode("No se pudieron cargar los informes. " + (error?.message || "Comprueba la conexión e inténtalo otra vez.")));
+      const retry = document.createElement("button");
+      retry.type = "button"; retry.className = "back-button"; retry.dataset.infraRetry = ""; retry.textContent = "Reintentar";
+      box.append(" ", retry); box.hidden = false;
     }
     let pendingRead;
     function refresh() {
@@ -242,12 +260,10 @@
       });
       return pendingRead;
     }
-    const ready = refresh().catch(error => {
-      $('[data-infra-report-count]').textContent = "No se pudieron cargar los informes. " + (error.message || "");
-      return [];
-    });
+    const ready = refresh().catch(error => { showLoadError(error); return []; });
     return { ready, refresh };
   }
 
   global.SmartFitInfrastructureReports = { mount };
 })(window);
+
