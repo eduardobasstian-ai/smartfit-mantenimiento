@@ -60,6 +60,18 @@ Deno.serve(async (request: Request) => {
     if (authUser?.user?.email) authEmail = authUser.user.email;
   }
 
+  if (profile?.active && !profileError) {
+    const { data: attemptState, error: attemptCheckError } = await adminClient
+      .rpc("smartfit_login_attempt", { p_user_id: profile.id, p_action: "check" });
+    if (attemptCheckError) {
+      console.error("login_attempt_check_failed", { code: attemptCheckError.code });
+      return jsonResponse({ error: "No se pudo validar el acceso. Intenta nuevamente." }, 503);
+    }
+    if (attemptState?.locked) {
+      return jsonResponse({ error: "Cuenta bloqueada tras cinco intentos fallidos. Solicita al administrador una contraseña temporal nueva.", locked: true, attemptsRemaining: 0 }, 423);
+    }
+  }
+
   // Siempre se consulta Auth, incluso si el usuario no existe, para aprovechar
   // sus límites de intentos y responder con el mismo mensaje en ambos casos.
   const { data: authResult, error: authError } = await authClient.auth.signInWithPassword({
@@ -67,14 +79,40 @@ Deno.serve(async (request: Request) => {
     password,
   });
   if (profileError || !profile?.active || authError || !authResult.session) {
+    let attemptsRemaining: number | undefined;
+    if (!profileError && profile?.active) {
+      const { data: attemptState, error: attemptError } = await adminClient
+        .rpc("smartfit_login_attempt", { p_user_id: profile.id, p_action: "fail" });
+      if (attemptError) {
+        console.error("login_attempt_register_failed", { code: attemptError.code });
+        return jsonResponse({ error: "No se pudo validar el acceso. Intenta nuevamente." }, 503);
+      }
+      attemptsRemaining = Number(attemptState?.remaining ?? 0);
+      if (attemptState?.locked) {
+        const { error: banError } = await adminClient.auth.admin.updateUserById(profile.id, { ban_duration: "876000h" });
+        if (banError) {
+          console.error("login_lock_auth_ban_failed", { code: banError.code, status: banError.status });
+          return jsonResponse({ error: "La cuenta llegó al límite de intentos. Contacta al administrador para proteger el acceso.", locked: true, attemptsRemaining: 0 }, 423);
+        }
+        return jsonResponse({ error: "Cuenta bloqueada tras cinco intentos fallidos. Solicita al administrador una contraseña temporal nueva.", locked: true, attemptsRemaining: 0 }, 423);
+      }
+    }
     console.warn("login_rejected", {
       profileFound: Boolean(profile),
       profileActive: Boolean(profile?.active),
       authErrorCode: authError?.code || null,
       authErrorStatus: authError?.status || null,
-      authErrorMessage: authError?.message || null,
     });
-    return jsonResponse({ error: "Usuario o contraseña incorrectos, o cuenta inactiva." }, 401);
+    const message = attemptsRemaining === undefined
+      ? "Usuario o contraseña incorrectos, o cuenta inactiva."
+      : `Usuario o contraseña incorrectos. Te quedan ${attemptsRemaining} ${attemptsRemaining === 1 ? "intento" : "intentos"}.`;
+    return jsonResponse({ error: message, ...(attemptsRemaining === undefined ? {} : { attemptsRemaining }) }, 401);
+  }
+
+  const { error: resetError } = await adminClient.rpc("smartfit_login_attempt", { p_user_id: profile.id, p_action: "reset" });
+  if (resetError) {
+    console.error("login_attempt_reset_failed", { code: resetError.code });
+    return jsonResponse({ error: "Acceso validado, pero no se pudo actualizar el estado de seguridad. Intenta nuevamente." }, 503);
   }
 
   const { data: assignments } = await adminClient
@@ -101,3 +139,4 @@ Deno.serve(async (request: Request) => {
     },
   });
 });
+

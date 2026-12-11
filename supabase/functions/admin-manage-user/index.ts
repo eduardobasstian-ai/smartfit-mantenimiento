@@ -33,6 +33,12 @@ Deno.serve(async request => {
   if (operation === "change_own_password") {
     const password = String(body.password || "");
     if (password.length < 8) return fail("La contraseña debe tener al menos 8 caracteres.");
+    const { data: ownAttemptState, error: ownAttemptsCheckError } = await admin
+      .rpc("smartfit_login_attempt", { p_user_id: actorId, p_action: "check" });
+    if (ownAttemptsCheckError) return fail("No se pudo validar el estado de seguridad. Intenta nuevamente.", 500);
+    if (ownAttemptState?.locked) return fail("La cuenta está bloqueada tras cinco intentos fallidos. Solicita al administrador una contraseña temporal nueva.", 423);
+    const { error: attemptsError } = await admin.rpc("smartfit_login_attempt", { p_user_id: actorId, p_action: "reset" });
+    if (attemptsError) return fail("No se pudo actualizar el estado de intentos. La clave no fue modificada.", 500);
     const { error } = await admin.auth.admin.updateUserById(actorId, { password });
     if (error) return fail(error.message, 400);
     const { error: profileError } = await admin.from("profiles").update({ password_change_required: false, updated_at: new Date().toISOString() }).eq("id", actorId);
@@ -91,9 +97,14 @@ Deno.serve(async request => {
     authId = data.user.id;
     createdAuthUser = true;
   } else {
-    const authUpdates: { email?: string; email_confirm?: boolean; password?: string } = {};
+    const authUpdates: { email?: string; email_confirm?: boolean; password?: string; ban_duration?: string } = {};
     if (email && email !== existingEmail) { authUpdates.email = email; authUpdates.email_confirm = true; }
-    if (tempPassword) authUpdates.password = tempPassword;
+    if (tempPassword) {
+      const { error: attemptsError } = await admin.rpc("smartfit_login_attempt", { p_user_id: authId, p_action: "reset" });
+      if (attemptsError) return fail("No se pudo limpiar el bloqueo de intentos. La contraseña no fue modificada.", 500);
+      authUpdates.password = tempPassword;
+      authUpdates.ban_duration = "none";
+    }
     if (Object.keys(authUpdates).length) {
       const { error } = await admin.auth.admin.updateUserById(authId, authUpdates);
       if (error) return fail(error.message, 400);
@@ -129,3 +140,4 @@ Deno.serve(async request => {
   });
   return json({ ok: true, legacyId, authId, passwordChangeRequired: Boolean(tempPassword) });
 });
+

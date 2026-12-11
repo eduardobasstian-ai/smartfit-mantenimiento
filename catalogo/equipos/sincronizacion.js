@@ -4,6 +4,7 @@ window.CatalogSync = (() => {
   const scopes = new Map();
   const brandNames = new Map();
   const photos = new Map();
+  const inflightGets = new Map();
   let photoBytes = 0;
   const photoLimit = 32 * 1024 * 1024;
   function forgetPhoto(key) {
@@ -27,11 +28,25 @@ window.CatalogSync = (() => {
     const token = await getToken();
     if (session !== current) throw new Error("La sesión cambió.");
     const started = performance.now();
-    return fetch(url + path, {
+    const target = url + path;
+    const method = String(options.method || "GET").toUpperCase();
+    const fetchOptions = {
       ...options,
       cache: "no-store",
       headers: { apikey: key, Authorization: `Bearer ${token}`, ...options.headers },
-    }).finally(() => window.catalogMeasure?.("Catálogo · petición", started));
+    };
+    if (method !== "GET") {
+      return fetch(target, fetchOptions).finally(() => window.catalogMeasure?.("Catálogo · petición", started));
+    }
+    const requestKey = `${token}\n${target}`;
+    let pending = inflightGets.get(requestKey);
+    if (!pending) {
+      pending = fetch(target, fetchOptions)
+        .finally(() => window.catalogMeasure?.("Catálogo · petición", started))
+        .finally(() => { if (inflightGets.get(requestKey) === pending) inflightGets.delete(requestKey); });
+      inflightGets.set(requestKey, pending);
+    }
+    return (await pending).clone();
   }
 
   async function checked(response) {
@@ -298,3 +313,4 @@ window.CatalogSync = (() => {
     removePhoto(item) { return modelScope("t600x-sf").removePhoto(item); },
   };
 })();
+

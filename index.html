@@ -1071,11 +1071,13 @@
         return;
       }
       let authenticatedUser;
+      submitButton.disabled = true;
       try {
         authenticatedUser = await SmartFitSupabaseAuth.login(username, $("password").value);
       } catch (error) {
         showMessage("error", error.message || "La clave no coincide o el usuario no está activo.");
         $("password").focus();
+        submitButton.disabled = false;
         return;
       }
       const destinations = {
@@ -1090,6 +1092,7 @@
       if (!destination) {
         showMessage("error", "El perfil de esta cuenta no está habilitado para acceder.");
         SmartFitSupabaseAuth.clearSession();
+        submitButton.disabled = false;
         return;
       }
       try {
