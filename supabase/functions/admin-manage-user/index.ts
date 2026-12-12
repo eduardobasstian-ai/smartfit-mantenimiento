@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { loginAttemptId } from "./login-attempt-key.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,14 +34,18 @@ Deno.serve(async request => {
   if (operation === "change_own_password") {
     const password = String(body.password || "");
     if (password.length < 8) return fail("La contraseña debe tener al menos 8 caracteres.");
+    const { data: ownProfile, error: ownProfileError } = await admin.from("profiles")
+      .select("username").eq("id", actorId).maybeSingle();
+    if (ownProfileError || !ownProfile?.username) return fail("No se pudo validar el perfil. Intenta nuevamente.", 500);
+    const ownAttemptId = await loginAttemptId(ownProfile.username, serviceRole);
     const { data: ownAttemptState, error: ownAttemptsCheckError } = await admin
-      .rpc("smartfit_login_attempt", { p_user_id: actorId, p_action: "check" });
+      .rpc("smartfit_login_attempt", { p_user_id: ownAttemptId, p_action: "check" });
     if (ownAttemptsCheckError) return fail("No se pudo validar el estado de seguridad. Intenta nuevamente.", 500);
     if (ownAttemptState?.locked) return fail("La cuenta está bloqueada tras cinco intentos fallidos. Solicita al administrador una contraseña temporal nueva.", 423);
-    const { error: attemptsError } = await admin.rpc("smartfit_login_attempt", { p_user_id: actorId, p_action: "reset" });
-    if (attemptsError) return fail("No se pudo actualizar el estado de intentos. La clave no fue modificada.", 500);
     const { error } = await admin.auth.admin.updateUserById(actorId, { password });
     if (error) return fail(error.message, 400);
+    const { error: attemptsError } = await admin.rpc("smartfit_login_attempt", { p_user_id: ownAttemptId, p_action: "reset" });
+    if (attemptsError) return fail("La clave cambió, pero no se pudo actualizar el estado de intentos. Contacta al administrador.", 500);
     const { error: profileError } = await admin.from("profiles").update({ password_change_required: false, updated_at: new Date().toISOString() }).eq("id", actorId);
     if (profileError) return fail("La clave cambió, pero no se pudo actualizar el estado del perfil. Contacta al administrador.", 500);
     return json({ ok: true });
@@ -63,7 +68,7 @@ Deno.serve(async request => {
   if (tempPassword && tempPassword.length < 8) return fail("La clave temporal debe tener al menos 8 caracteres.");
 
   const { data: existing, error: existingError } = await admin.from("profiles")
-    .select("id,legacy_id,role,active,password_change_required")
+    .select("id,legacy_id,username,role,active,password_change_required")
     .eq("legacy_id", legacyId).maybeSingle();
   if (existingError) return fail(existingError.message, 500);
   let existingEmail = "";
@@ -100,14 +105,28 @@ Deno.serve(async request => {
     const authUpdates: { email?: string; email_confirm?: boolean; password?: string; ban_duration?: string } = {};
     if (email && email !== existingEmail) { authUpdates.email = email; authUpdates.email_confirm = true; }
     if (tempPassword) {
-      const { error: attemptsError } = await admin.rpc("smartfit_login_attempt", { p_user_id: authId, p_action: "reset" });
-      if (attemptsError) return fail("No se pudo limpiar el bloqueo de intentos. La contraseña no fue modificada.", 500);
       authUpdates.password = tempPassword;
       authUpdates.ban_duration = "none";
     }
     if (Object.keys(authUpdates).length) {
       const { error } = await admin.auth.admin.updateUserById(authId, authUpdates);
       if (error) return fail(error.message, 400);
+    }
+  }
+
+  const currentAttemptId = await loginAttemptId(username, serviceRole);
+  if (existing?.username) {
+    const previousAttemptId = await loginAttemptId(existing.username, serviceRole);
+    const { error: rekeyError } = await admin.rpc("smartfit_login_attempt_rekey", {
+      p_from_user_id: previousAttemptId,
+      p_to_user_id: currentAttemptId,
+    });
+    if (rekeyError) return fail("El acceso se guardó, pero no se pudo trasladar el estado de seguridad. Reintenta guardar el usuario.", 500);
+  }
+  if (tempPassword) {
+    for (const attemptId of new Set([authId, currentAttemptId])) {
+      const { error: attemptsError } = await admin.rpc("smartfit_login_attempt", { p_user_id: attemptId, p_action: "reset" });
+      if (attemptsError) return fail("La clave temporal se guardó, pero no se pudo limpiar el bloqueo. Reintenta guardar el usuario.", 500);
     }
   }
 

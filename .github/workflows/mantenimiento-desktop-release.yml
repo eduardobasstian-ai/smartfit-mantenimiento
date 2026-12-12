@@ -1,0 +1,52 @@
+name: Publicar Mantenimiento SmartFit Beta para Windows
+
+on:
+  push:
+    branches: ['release/mantenimiento/*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mantenimiento-desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Comprobar etiqueta de versión
+        shell: pwsh
+        run: |
+          $version = (Get-Content mantenimiento-desktop/package.json | ConvertFrom-Json).version
+          $branchVersion = ($env:GITHUB_REF_NAME -split '/')[-1]
+          if ($branchVersion -ne $version) { throw 'La rama debe terminar con la versión exacta del aplicativo.' }
+      - run: npm install --no-audit --no-fund
+        working-directory: mantenimiento-desktop
+      - run: npm run build
+        working-directory: mantenimiento-desktop
+      - name: Publicar instalador e información de actualización
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = ($env:GITHUB_REF_NAME -split '/')[-1]
+          $version = (Get-Content mantenimiento-desktop/package.json | ConvertFrom-Json).version
+          if ($tag -ne $version) { throw 'La rama de publicación debe terminar con la versión exacta del aplicativo.' }
+          $exe = Get-ChildItem mantenimiento-desktop/dist/*Setup.exe | Select-Object -First 1
+          $manifest = 'mantenimiento-desktop/dist/mantenimiento.yml'
+          if (-not $exe -or -not (Test-Path $manifest)) { throw 'Falta el instalador o mantenimiento.yml.' }
+          $sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash.ToLowerInvariant()
+          "$sha  $($exe.Name)" | Set-Content -Encoding ascii "$($exe.FullName).sha256"
+          gh release create $tag --target $env:GITHUB_SHA --draft --prerelease --title "Mantenimiento SmartFit Beta $($version.Split('-')[0])" --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear el borrador de la versión.' }
+          $assets = @($exe.FullName, "$($exe.FullName).sha256", $manifest)
+          $assets += @(Get-ChildItem mantenimiento-desktop/dist/*.blockmap | ForEach-Object FullName)
+          gh release upload $tag @assets --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudieron subir los archivos.' }
+          gh release edit $tag --draft=false
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo publicar la versión.' }

@@ -1,0 +1,64 @@
+{
+  "name": "smartfit-mantenimiento-desktop",
+  "version": "0.0.4",
+  "description": "Aplicacion de escritorio Mantenimiento SmartFit Beta",
+  "author": "SmartFit",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "prepare:content": "node preparar.cjs",
+    "build": "npm run prepare:content && electron-builder --win nsis --x64 --publish never"
+  },
+  "build": {
+    "appId": "cl.smartfit.mantenimiento.beta",
+    "productName": "Mantenimiento SmartFit Beta",
+    "artifactName": "Mantenimiento-SmartFit-Beta-${version}-Setup.exe",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "eduardobasstian-ai",
+        "repo": "smartfit-mantenimiento",
+        "releaseType": "prerelease",
+        "channel": "mantenimiento"
+      }
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "actualizaciones.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "contenido",
+        "to": "app",
+        "filter": ["**/*"]
+      }
+    ],
+    "win": {
+      "icon": "../IMG/pwa-512.png",
+      "target": [{ "target": "nsis", "arch": ["x64"] }]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Mantenimiento SmartFit Beta",
+      "deleteAppDataOnUninstall": false
+    },
+    "generateUpdatesFilesForAllChannels": true
+  },
+  "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  }
+}
