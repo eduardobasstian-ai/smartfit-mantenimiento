@@ -2,7 +2,7 @@
 
 La beta usa Electron y se distribuye mediante un instalador NSIS para Windows x64.
 
-Ejecuta `npm ci` y despu�s `npm run build` en esta carpeta. El instalador queda en `dist/Catalogo-SmartFit-Beta-0.1.15-beta.1-Setup.exe`.
+Ejecuta `npm ci` y despu�s `npm run build` en esta carpeta. El instalador queda en `dist/Catalogo-SmartFit-Beta-0.1.21-beta.1-Setup.exe`.
 
 El paquete incluye el cat�logo local, sus planos, marcadores y miniaturas. El acceso a Supabase y las fotograf�as externas requiere conexi�n.
 
@@ -38,7 +38,7 @@ Desde 0.1.12-beta.1 el aplicativo comprueba actualizaciones despu�s de abrir y
 
 Las versiones 0.1.11 y anteriores requieren instalar manualmente esta versi�n una sola vez para incorporar el actualizador. Las siguientes se distribuyen desde Releases del mismo repositorio, sin credenciales en el aplicativo. Electron Updater verifica la descarga usando el SHA-512 del manifiesto beta.yml; el certificado de firma digital contin�a pendiente.
 
-Para publicar una versi�n siguiente: incrementar version en package.json y package-lock.json, ejecutar npm run test:updates, confirmar los cambios y subir una etiqueta v seguida exactamente de la versi�n (por ejemplo v0.1.15-beta.1). El flujo catalogo-desktop-release.yml compila en Windows y publica el instalador, su blockmap, el manifiesto beta.yml y SHA-256. La versi�n permanece como borrador hasta que est�n todos los archivos. No cambiar un instalador ya publicado sin incrementar versi�n. El mismo identificador de aplicaci�n y perfil se conserva entre versiones.
+Para publicar una versi�n siguiente: incrementar version en package.json y package-lock.json, ejecutar npm run test:updates, confirmar los cambios y subir una etiqueta v seguida exactamente de la versi�n (por ejemplo v0.1.21-beta.1). El flujo catalogo-desktop-release.yml compila en Windows y publica el instalador, su blockmap, el manifiesto beta.yml y SHA-256. La versi�n permanece como borrador hasta que est�n todos los archivos. No cambiar un instalador ya publicado sin incrementar versi�n. El mismo identificador de aplicaci�n y perfil se conserva entre versiones.
 
 La beta 0.1.13 incorpora la ventana Pedidos vac�a, filtros de sedes/t�cnicos autorizados por sesi�n, acceso de consulta de Bodega y el bot�n Volver a marcas alineado a la derecha en Inventario. Las pruebas autom�ticas del cat�logo no env�an eventos a Sentry; el uso normal local se identifica como development y la web y el ejecutable como production. No incluye el prototipo pendiente de bloqueo de edici�n.
 
