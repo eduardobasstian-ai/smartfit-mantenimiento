@@ -5,6 +5,10 @@ window.CatalogSync = (() => {
   const brandNames = new Map();
   const photos = new Map();
   const inflightGets = new Map();
+  const conflictLogKey = "smartfit.catalog.conflicts.v1";
+  const conflictRows = new Map();
+  const conflictStorageThrottle = new Map();
+  let conflictRowsLoaded = false;
   let photoBytes = 0;
   const photoLimit = 32 * 1024 * 1024;
   function forgetPhoto(key) {
@@ -54,7 +58,7 @@ window.CatalogSync = (() => {
       const now = new Date().toISOString();
       const current = conflictRows.get(fingerprint);
       const row = current ? { ...current, lastSeen: now, occurrences: current.occurrences + 1 }
-        : { fingerprint, firstSeen: now, lastSeen: now, occurrences: 1, brand, model, viewId, viewName, action, code: "40001", items };
+        : { fingerprint, firstSeen: now, lastSeen: now, occurrences: 1, brand, model, viewId, viewName, action, code: cleanLogText(details.code, 16) || "PT409", items };
       conflictRows.delete(fingerprint);
       conflictRows.set(fingerprint, row);
       const lastPersisted = conflictStorageThrottle.get(fingerprint) || 0;
@@ -232,7 +236,7 @@ window.CatalogSync = (() => {
             body: JSON.stringify({ cambios: changes.map(row => scopedChange(row, prefix)) }),
           }));
         } catch (error) {
-          if (error.code === "40001") {
+          if (error.code === "PT409" || error.code === "40001") {
             const firstValue = changes.find(row => row?.valor)?.valor;
             const modelInfo = window.catalogManuals?.find(entry => entry.id === id);
             const fallbackItems = changes.map(row => row?.valor?.part ||
@@ -243,6 +247,7 @@ window.CatalogSync = (() => {
               viewId: conflictContext.viewId || firstValue?.viewId || "",
               viewName: conflictContext.viewName || "",
               action: conflictContext.action || [...new Set(changes.map(row => row.tipo))].join(","),
+              code: error.code,
               items: conflictContext.items?.length ? conflictContext.items : fallbackItems,
             });
           }
