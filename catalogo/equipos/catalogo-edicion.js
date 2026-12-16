@@ -1,5 +1,5 @@
 window.createCatalogPlanEditor = options => {
-  const { getView, getRows, getNames, partFor, pieceKey, sync, refresh, canvas, marks, parts, detail, esc } = options;
+  const { getView, getRows, getNames, partFor, partForCallout, pieceKey, sync, refresh, canvas, marks, parts, detail, esc } = options;
   const root = document.createElement("div");
   root.innerHTML = `
     <div class="plan-context-menu" role="menu" aria-label="Editar plano" hidden>
@@ -38,8 +38,27 @@ window.createCatalogPlanEditor = options => {
   batchButton.className = "btn";
   batchButton.textContent = "Editar referencias";
   batchButton.hidden = !sync.canWrite;
-  parts.before(batchButton);
-  let target;
+  const conflictExportButton = document.createElement("button");
+  conflictExportButton.type = "button";
+  conflictExportButton.className = "btn catalog-conflict-export";
+  conflictExportButton.textContent = "Descargar registro de conflictos";
+  conflictExportButton.hidden = sync.role !== "administrador";
+  const editorActions = document.createElement("div");
+  editorActions.className = "catalog-editor-actions";
+  editorActions.append(batchButton, conflictExportButton);
+  parts.before(editorActions);
+  conflictExportButton.onclick = () => {
+    const count = sync.downloadConflictLog();
+    if (!count) options.onLogNotice?.("Todavía no hay conflictos registrados en este navegador o ejecutable.");
+  };
+  function conflictContext(action, items) {
+    return {
+      brand: options.brandId, model: options.modelId, viewId: getView()?.id,
+      viewName: getView()?.name || getView()?.label || getView()?.title || "",
+      action, items,
+    };
+  }
+
   let drafts = [];
   let editingRows = [];
   let move;
@@ -71,7 +90,7 @@ window.createCatalogPlanEditor = options => {
   function showMenu(event, marker, reference) {
     if (!isAvailable() || move || dialog.open || saving) return;
     event.preventDefault();
-    target = { marker, reference };
+    target = { marker, reference: reference || (marker ? (partForCallout?.(marker) || partFor(marker.item)) : null) };
     returnFocus = event.target.closest("button") || batchButton;
     const moveButton = menu.querySelector('[data-action="move"]');
     moveButton.disabled = !marker;
@@ -219,7 +238,7 @@ window.createCatalogPlanEditor = options => {
           if (previous && JSON.stringify(previous.valor) !== JSON.stringify(change.valor)) throw new Error("La misma referencia tiene dos nombres distintos en el lote. Asigna un único nombre al repuesto.");
           unique.set(id,change);
         }
-        await sync.edit([...unique.values()]);
+        await sync.edit([...unique.values()], conflictContext("editar-referencias", [...unique.values()].map(change => change.valor?.part).filter(Boolean)));
       }
       dialog.close();
       await refresh();
@@ -322,9 +341,9 @@ window.createCatalogPlanEditor = options => {
       }).map(marker => ({
         tipo: "marcador", clave: marker.key, expected: expected(move.rows, "marcador", marker.key),
         valor: { viewId: move.viewId, callout: { ...marker },
-          part: partFor(marker.item) || { item: marker.item } },
+          part: partForCallout?.(marker) || partFor(marker.item) || { item: marker.item } },
       }));
-      if (changes.length) await sync.edit(changes);
+      if (changes.length) await sync.edit(changes, conflictContext("mover-marcadores", changes.map(change => change.valor?.part).filter(Boolean)));
       move = null;
       selected.clear();
       toolbar.hidden = true;
@@ -353,6 +372,6 @@ window.createCatalogPlanEditor = options => {
     get busy() { return dialog.open || Boolean(move) || saving; },
     get moving() { return Boolean(move); },
     paint: paintSelection,
-    setPermissions() { batchButton.hidden = !sync.canWrite; },
+    setPermissions() { batchButton.hidden = !sync.canWrite; conflictExportButton.hidden = sync.role !== "administrador"; },
   };
 };
