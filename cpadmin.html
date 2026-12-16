@@ -807,7 +807,10 @@
             <h1>Usuarios y accesos</h1>
             <p class="page-description">Administra accesos de Supabase Auth, claves temporales, roles y sedes asignadas.</p>
           </div>
-          <button type="button" class="primary-button" id="newUserButton">+ Nuevo usuario</button>
+          <div class="table-tools">
+            <button type="button" class="danger-button" id="closeAllSessionsButton" title="Cierra las sesiones activas de todos los usuarios de SmartFit">Cerrar todas las sesiones</button>
+            <button type="button" class="primary-button" id="newUserButton">+ Nuevo usuario</button>
+          </div>
         </div>
         <section class="panel-card">
           <div class="panel-heading">
@@ -3425,6 +3428,28 @@
       button.addEventListener("click", () => showView("users"));
     });
     $("newUserButton").addEventListener("click", () => openUserModal(null));
+    $("closeAllSessionsButton").addEventListener("click", async event => {
+      const button = event.currentTarget;
+      const confirmed = window.confirm(
+        "Se cerrarán las sesiones de todos los usuarios de SmartFit, incluyéndote. Las sesiones abiertas en otros dispositivos dejarán de poder renovarse; los tokens que ya están emitidos pueden seguir funcionando hasta su vencimiento. ¿Continuar?"
+      );
+      if (!confirmed) return;
+      button.disabled = true;
+      const originalText = button.textContent;
+      button.textContent = "Cerrando sesiones…";
+      try {
+        const result = await SmartFitSupabaseData.revokeAllSessions();
+        sessionStorage.removeItem("smartfit.admin.session");
+        sessionStorage.removeItem("smartfit.supabase.auth");
+        const auditNote = result.auditLogged === false ? " La acción se completó, pero no se pudo guardar en el historial de auditoría." : "";
+        window.alert(`Se cerraron ${Number(result.revokedSessions) || 0} sesiones activas. Vuelve a iniciar sesión para continuar.${auditNote}`);
+        window.location.replace("index.html");
+      } catch (error) {
+        window.alert(error.message || "No se pudieron cerrar las sesiones. Inténtalo nuevamente.");
+        button.disabled = false;
+        button.textContent = originalText;
+      }
+    });
     $("userSiteSearch").addEventListener("input", filterUserAssignmentSites);
     $("userRole").addEventListener("change", updateUserSiteAssignmentVisibility);
     $("newSiteButton").addEventListener("click", () => openSiteModal(null));
