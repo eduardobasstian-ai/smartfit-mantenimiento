@@ -13,6 +13,78 @@ window.CatalogSync = (() => {
     photos.delete(key);
   }
   function clearPhotos() { photos.clear(); photoBytes = 0; }
+  const cleanLogText = (value, max = 120) => String(value ?? "").replace(/[\r\n\t|]+/g, " ").trim().slice(0, max);
+  function loadConflictRows() {
+    if (conflictRowsLoaded) return;
+    conflictRowsLoaded = true;
+    try {
+      const saved = JSON.parse(localStorage.getItem(conflictLogKey) || "[]");
+      if (Array.isArray(saved)) for (const row of saved.slice(-250)) {
+        if (row && typeof row.fingerprint === "string" && typeof row.firstSeen === "string") conflictRows.set(row.fingerprint, row);
+      }
+    } catch { /* Si el almacenamiento está bloqueado, el registro sigue disponible en memoria. */ }
+  }
+  function persistConflictRows() {
+    try { localStorage.setItem(conflictLogKey, JSON.stringify([...conflictRows.values()].slice(-250))); }
+    catch { /* La descarga de texto sigue disponible durante esta sesión. */ }
+  }
+  async function recordEditConflict(details = {}) {
+    try {
+      loadConflictRows();
+      const brand = cleanLogText(details.brand, 48);
+      const model = cleanLogText(details.model, 72);
+      const viewId = cleanLogText(details.viewId, 72);
+      const viewName = cleanLogText(details.viewName, 100);
+      const action = cleanLogText(details.action, 40) || "edicion";
+      const items = (Array.isArray(details.items) ? details.items : []).slice(0, 40).map(part => ({
+        item: cleanLogText(part?.item, 40),
+        reference: cleanLogText(part?.reference, 80),
+        sap: cleanLogText(part?.sap, 80),
+      }));
+      const identity = JSON.stringify([brand, model, viewId, action, items]);
+      let fingerprint;
+      if (crypto.subtle?.digest) {
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity));
+        fingerprint = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
+      } else {
+        let hash = 2166136261;
+        for (let index = 0; index < identity.length; index++) hash = Math.imul(hash ^ identity.charCodeAt(index), 16777619);
+        fingerprint = (hash >>> 0).toString(16).padStart(8, "0");
+      }
+      const now = new Date().toISOString();
+      const current = conflictRows.get(fingerprint);
+      const row = current ? { ...current, lastSeen: now, occurrences: current.occurrences + 1 }
+        : { fingerprint, firstSeen: now, lastSeen: now, occurrences: 1, brand, model, viewId, viewName, action, code: "40001", items };
+      conflictRows.delete(fingerprint);
+      conflictRows.set(fingerprint, row);
+      const lastPersisted = conflictStorageThrottle.get(fingerprint) || 0;
+      if (!current || Date.now() - lastPersisted >= 15000) {
+        while (conflictRows.size > 250) conflictRows.delete(conflictRows.keys().next().value);
+        persistConflictRows();
+        conflictStorageThrottle.set(fingerprint, Date.now());
+      }
+      return row;
+    } catch { return null; }
+  }
+  function downloadConflictLog() {
+    loadConflictRows();
+    const rows = [...conflictRows.values()].sort((a, b) => a.firstSeen.localeCompare(b.firstSeen));
+    const lines = ["Registro local de conflictos del Catálogo SmartFit", "Fechas en UTC. Un registro agrupa conflictos de la misma ruta y pieza.", ""];
+    for (const row of rows) {
+      const route = [row.brand, row.model, row.viewId, ...(row.items || []).map(part => [
+        part.item && `item-${encodeURIComponent(part.item)}`, part.reference && `ref-${encodeURIComponent(part.reference)}`, part.sap && `sap-${encodeURIComponent(part.sap)}`,
+      ].filter(Boolean).join("/") || "pieza-sin-codigo")].filter(Boolean).join("/");
+      lines.push(`${row.firstSeen} | última=${row.lastSeen} | ruta=${route || "no-disponible"} | vista=${row.viewName || row.viewId || "no-disponible"} | acción=${row.action} | error=${row.code} | repeticiones=${row.occurrences}`);
+    }
+    const blob = new Blob([lines.join("\n") + "\n"], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `catalogo-conflictos-${new Date().toISOString().replace(/[:.]/g, "-")}.txt`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return rows.length;
+  }
   function trimPhotos() {
     for (const [key, entry] of photos) {
       if (photoBytes <= photoLimit && photos.size <= 64) break;
@@ -152,12 +224,30 @@ window.CatalogSync = (() => {
         loadedAt = 0;
         changed(id);
       },
-      async edit(changes) {
+      async edit(changes, conflictContext = {}) {
         if (!canWrite()) throw new Error("Tu perfil no permite editar el catálogo.");
-        await checked(await request("/rest/v1/rpc/catalogo_editar", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ cambios: changes.map(row => scopedChange(row, prefix)) }),
-        }));
+        try {
+          await checked(await request("/rest/v1/rpc/catalogo_editar", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ cambios: changes.map(row => scopedChange(row, prefix)) }),
+          }));
+        } catch (error) {
+          if (error.code === "40001") {
+            const firstValue = changes.find(row => row?.valor)?.valor;
+            const modelInfo = window.catalogManuals?.find(entry => entry.id === id);
+            const fallbackItems = changes.map(row => row?.valor?.part ||
+              (row?.valor?.callout?.item ? { item: row.valor.callout.item } : row?.clave ? { item: row.clave } : null)).filter(Boolean);
+            await recordEditConflict({
+              brand: conflictContext.brand || modelInfo?.brand || (id.startsWith("hs-") ? "hammer-strength" : ""),
+              model: conflictContext.model || id,
+              viewId: conflictContext.viewId || firstValue?.viewId || "",
+              viewName: conflictContext.viewName || "",
+              action: conflictContext.action || [...new Set(changes.map(row => row.tipo))].join(","),
+              items: conflictContext.items?.length ? conflictContext.items : fallbackItems,
+            });
+          }
+          throw error;
+        }
         generation++;
         loadedAt = 0;
         changed(id);
@@ -271,6 +361,8 @@ window.CatalogSync = (() => {
       return entry.pending;
     },
     readBrandNames,
+    recordEditConflict,
+    downloadConflictLog,
     forModel: modelScope,
     get active() { return Boolean(session); },
     get canWrite() { return canWrite(); },
@@ -307,7 +399,7 @@ window.CatalogSync = (() => {
     },
     read(force = false) { return modelScope("t600x-sf").read(force); },
     save(changes) { return modelScope("t600x-sf").save(changes); },
-    edit(changes) { return modelScope("t600x-sf").edit(changes); },
+    edit(changes, conflictContext) { return modelScope("t600x-sf").edit(changes, conflictContext); },
     readPhoto(item) { return modelScope("t600x-sf").readPhoto(item); },
     savePhoto(item, blob) { return modelScope("t600x-sf").savePhoto(item, blob); },
     removePhoto(item) { return modelScope("t600x-sf").removePhoto(item); },
