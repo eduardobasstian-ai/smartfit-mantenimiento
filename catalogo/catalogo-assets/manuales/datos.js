@@ -11,7 +11,7 @@ window.catalogManuals = [
   {"id":"hammer-strength-hs-hg","brand":"hammer-strength","name":"Hip Glute","model":"HS-HG","manual":"marcas/hammer_strength/Hip_Glute_HS-HG/HS-HG_plano_BOM.pdf","revision":"d61c31ad4005"},
   {"id":"hammer-strength-hs-pd","brand":"hammer-strength","name":"Lat Pulldown","model":"HS-PD","manual":"marcas/hammer_strength/Lat_Pulldown_HS-PD/HS-PD_plano_BOM.pdf","revision":"882e2e557962"},
   {"id":"hammer-strength-hs-lc","brand":"hammer-strength","name":"Leg Curl","model":"HS-LC","manual":"marcas/hammer_strength/Leg_Curl_HS-LC/HS-LC_plano_BOM.pdf","revision":"345f66450bdc"},
-  {"id":"hammer-strength-hs-le","brand":"hammer-strength","name":"Leg Extension","model":"HS-LE","manual":"marcas/hammer_strength/Leg_Extension_HS-LE/HS-LE_plano_BOM.pdf","revision":"eb9e01f4999c"},
+  {"id":"hammer-strength-hs-le","brand":"hammer-strength","name":"Leg Extension","model":"HS-LE","manual":"marcas/hammer_strength/Leg_Extension_HS-LE/HS-LE_plano_BOM.pdf","revision":"7298fc7e8341"},
   {"id":"hammer-strength-hsllp","brand":"hammer-strength","name":"Linear Leg Press","model":"HSLLP","manual":"marcas/hammer_strength/Linear_Leg_Press_HSLLP/HSLLP_plano_BOM.pdf","revision":"5589805f2a04"},
   {"id":"hammer-strength-mj4","brand":"hammer-strength","name":"Multi Jungle","model":"MJ4","manual":"marcas/hammer_strength/Multi_Jungle_MJ4/MJ4_plano_BOM.pdf","revision":"1968eb339928"},
   {"id":"hammer-strength-hs-fly","brand":"hammer-strength","name":"Pectoral Fly Rear Deltoid","model":"HS-FLY","manual":"marcas/hammer_strength/Pectoral_Fly_Rear_Deltoid_HS-FLY/HS-FLY_plano_BOM.pdf","revision":"df092083b209"},
