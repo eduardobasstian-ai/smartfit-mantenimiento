@@ -45,6 +45,15 @@ window.createCatalogPlan = async () => {
     async function deletePhoto(item){if(sync.active)return sync.removePhoto(item);const db=await photoDb();return new Promise((resolve,reject)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').delete(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
     const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const partFor=(code, sourceView=view)=>sourceView.parts?.[String(code)]||data.parts[String(code)]||null;
+    const partForCallout=(callout,sourceView=view)=>{
+      if(callout?.part)return callout.part;
+      const identity=String(callout?.partReference||'').trim();
+      if(identity){
+        const match=(sourceView.bom||[]).find(part=>String(part.item)===String(callout.item)&&[part.reference,part.sap,part._catalogOriginal?.reference,part._catalogOriginal?.sap].some(value=>String(value||'').trim()===identity));
+        if(match)return match;
+      }
+      return partFor(callout?.item,sourceView);
+    };
     const refDialog=document.getElementById('referenceDialog'),refForm=document.getElementById('referenceForm'),placementHelp=document.getElementById('placementHelp'),referencesPanel=document.getElementById('referencesPanel'),bomDialog=document.getElementById('bomPlacementDialog'),bomSearch=document.getElementById('bomSearch'),bomResults=document.getElementById('bomResults'),bomQuantity=document.getElementById('bomQuantity'),bomCreate=document.getElementById('createBomMarkers');
     function openReferenceDialog(){refForm.reset();refForm.querySelector('[name=qty]').value='1';refDialog.showModal();setTimeout(()=>refForm.querySelector('[name=item]').focus(),0);}
     function cancelPlacement(){placementDraft=null;canvasShell.classList.remove('is-placing');placementHelp.hidden=true;document.getElementById('hint').textContent='Selecciona un marcador para consultar su información.';}
@@ -276,20 +285,11 @@ window.createCatalogPlan = async () => {
         .catch(error=>{if(requestId===viewPhotoRequest)document.getElementById('hint').textContent=error.message||'No se pudo cargar esta lámina.';});
     }
     function setView(v){if(!v)return;if(editor?.moving && v.id!==view.id)return;if(placementDraft)cancelPlacement();if(markerBatch.length&&v.id!==view.id){document.getElementById('hint').textContent='Hay marcadores pendientes de guardar. Guarda posiciones o cancela la edición antes de cambiar de vista.';return;}view=v;selected=null;const viewName=window.catalogViewName(v,true);const heading=document.getElementById('viewTitle');heading.textContent=viewName.es;const subtitle=document.getElementById('viewTitleEnglish');subtitle.textContent=viewName.en;subtitle.hidden=!viewName.en;loadViewImage(v);const drawing=v.drawing||data.drawing;img.alt=`${v.title} · plano ${drawing}`;document.getElementById('planDrawing').textContent=`Despiece original · ${drawing}`;canvas.style.aspectRatio=`${v.imageWidth}/${v.imageHeight}`;canvas.style.width=`${zoom*100}%`;marks.innerHTML=v.callouts.map(c=>`<button class="hotspot ${c.draft?'is-draft':''}" ${c.draft?'data-draft="true"':''} type="button" title="${esc(c.item)} · ${c.qty == null ? 'cantidad no indicada' : c.qty + ' unidad(es)'}${c.draft?' · arrastra para ubicar':''}" aria-label="Pieza ${esc(c.item)}${c.qty == null ? '' : ', cantidad ' + c.qty}${c.draft?', marcador por guardar':''}" style="--x:${c.x}%;--y:${c.y}%" data-key="${esc(c.key)}">${esc(String(c.label||c.item).replace(/\s*[×x]\s*\d+\s*$/i,"").trim())}</button>`).join('');marks.querySelectorAll('.hotspot').forEach(b=>b.onclick=()=>{if(suppressMarkerClick)return;choose(v.callouts.find(c=>c.key===b.dataset.key));});drawTabs();renderParts();renderDetail();applyMarkerSearch();editor?.paint();}
-    function choose(c){const part=partFor(c.item);if(part?.viewIds){openManualSection(part);return;}selected=c;marks.querySelectorAll('.hotspot').forEach(b=>b.classList.toggle('selected',b.dataset.key===c.key));if(!showsBomList())renderParts();renderDetail();}
-    function indexManualMarkers(sourceView) {
-      const markers = new Map();
-      for (const callout of sourceView.callouts) {
-        for (const item of [callout.item, ...(callout.variantItems || [])]) {
-          if (!markers.has(item)) markers.set(item, callout);
-        }
-      }
-      return markers;
-    }
+    function choose(c){const part=partForCallout(c);if(part?.viewIds){openManualSection(part);return;}selected={...c,part};marks.querySelectorAll('.hotspot').forEach(b=>b.classList.toggle('selected',b.dataset.key===c.key));if(!showsBomList())renderParts();renderDetail();}
     function markerMatches(c, value, sourceView = view) {
       if (!value) return true;
-      const part = c.part || partFor(c.item, sourceView);
-      const variants = c.part ? [] : sourceView.bom?.filter(row => row.item === c.item || c.variantItems?.includes(row.item)) || [];
+      const part = c.part || partForCallout(c, sourceView);
+      const variants = c.part || c.partReference ? [] : sourceView.bom?.filter(row => row.item === c.item || c.variantItems?.includes(row.item)) || [];
       const technicalName = technicalNameFor(c.item, sourceView, part);
       const terms = value.match(/[\p{L}\p{N}]+/gu) || [];
       const fields = [c.item, technicalName, part?.reference, part?.sap, part?.description, ...variants.flatMap(row => [
@@ -341,7 +341,7 @@ window.createCatalogPlan = async () => {
     }
 function applyMarkerSearch(){const markers=[...marks.querySelectorAll('.hotspot')],hasSearch=Boolean(markerQuery),byKey=hasSearch?new Map(view.callouts.map(c=>[c.key,c])):null;let matchesCount=0;const matches=[];markers.forEach(button=>{const c=byKey?.get(button.dataset.key),matched=!hasSearch||(focusedResult ? c?.key===focusedResult : markerMatches(c,markerQuery));button.classList.toggle('is-search-dim',hasSearch&&!matched);button.classList.toggle('is-search-match',hasSearch&&matched);if(matched)matchesCount++;if(hasSearch&&matched&&c)matches.push(c);});if(hasSearch||(!usesAssemblyBom&&!isMovement&&(!isElliptical||view.id!=='general')))document.getElementById('resultCount').textContent=`${hasSearch?matchesCount:view.callouts.length} referencia${(hasSearch?matchesCount:view.callouts.length)===1?'':'s'}`;if(hasSearch&&!matchesCount){document.getElementById('hint').textContent='No hay coincidencias en este plano.';resetCanvasView(true);}else if(hasSearch){document.getElementById('hint').textContent=`${matchesCount} coincidencia${matchesCount===1?'':'s'} enfocada${matchesCount===1?'':'s'} en el plano.`;focusSearchMatches(matches);}else{document.getElementById('hint').textContent='Selecciona un marcador para consultar su información.';resetCanvasView(true);}}
     const showsBomList = () => (isMovement || usesAssemblyBom || (isElliptical && view.id === 'general')) && !markerQuery;
-    function renderParts(){if(showsBomList()){renderBomParts();return;}const list=view.callouts.filter(c=>focusedResult ? c.key===focusedResult : markerMatches(c,markerQuery));if(!markerQuery)document.getElementById('resultCount').textContent=`${list.length} referencia${list.length===1?'':'s'}`;if(!list.length){partsEl.innerHTML='<div class="empty">No hay coincidencias en esta vista.</div>';return}partsEl.innerHTML=list.map(c=>{const p=partFor(c.item),technicalName=technicalNameFor(c.item,view,p);return `<button type="button" class="part-row ${selected?.key===c.key?'selected':''}" data-key="${esc(c.key)}" data-edit-reference="${esc(JSON.stringify(window.catalogReferenceOriginal(p || {item:c.item})))}"><span class="part-code">${esc(c.item)}</span><span class="part-desc">${technicalName?`<strong>${esc(technicalName)}</strong><small>${esc(p?.description||'Descripción no disponible')}</small>`:esc(p?.description||'Referencia sin fila coincidente en el BOM')}</span><span class="part-qty">${c.qty == null ? 'En plano' : '× ' + c.qty}</span>${c.draft?'<span class="part-state">Por guardar</span>':''}</button>`}).join('');partsEl.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>choose(view.callouts.find(c=>c.key===b.dataset.key)));}
+    function renderParts(){if(showsBomList()){renderBomParts();return;}const list=view.callouts.filter(c=>focusedResult ? c.key===focusedResult : markerMatches(c,markerQuery));if(!markerQuery)document.getElementById('resultCount').textContent=`${list.length} referencia${list.length===1?'':'s'}`;if(!list.length){partsEl.innerHTML='<div class="empty">No hay coincidencias en esta vista.</div>';return}partsEl.innerHTML=list.map(c=>{const p=partForCallout(c),technicalName=technicalNameFor(c.item,view,p);return `<button type="button" class="part-row ${selected?.key===c.key?'selected':''}" data-key="${esc(c.key)}" data-edit-reference="${esc(JSON.stringify(window.catalogReferenceOriginal(p || {item:c.item})))}"><span class="part-code">${esc(c.item)}</span><span class="part-desc">${technicalName?`<strong>${esc(technicalName)}</strong><small>${esc(p?.description||'Descripción no disponible')}</small>`:esc(p?.description||'Referencia sin fila coincidente en el BOM')}</span><span class="part-qty">${c.qty == null ? 'En plano' : '× ' + c.qty}</span>${c.draft?'<span class="part-state">Por guardar</span>':''}</button>`}).join('');partsEl.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>choose(view.callouts.find(c=>c.key===b.dataset.key)));}
 
     function pieceKey(item, sourceView = view, part = partFor(item, sourceView)) {
       if (part?._catalogIdentityKey) return part._catalogIdentityKey;
@@ -354,7 +354,6 @@ function applyMarkerSearch(){const markers=[...marks.querySelectorAll('.hotspot'
     }
     const technicalNameStorageKey=storagePrefix + ':technical-names:v1';
     function renderBomParts() {
-      const manualMarkers = manualModel ? indexManualMarkers(view) : null;
       const parts = new Map();
       for (const part of [...(view.bom || data.bom || []), ...Object.values(view.parts || data.parts)]) {
         const key = JSON.stringify([part.item, part.reference, part.sap]);
@@ -362,7 +361,10 @@ function applyMarkerSearch(){const markers=[...marks.querySelectorAll('.hotspot'
       }
       const rows = [...parts.values()].map(part => {
         const positionedPart = partFor(part.item);
-        const marker = manualMarkers ? manualMarkers.get(part.item)
+        const sameItemMarkers = view.callouts.filter(callout => callout.item === part.item);
+        const marker = manualModel
+          ? sameItemMarkers.find(callout => callout.partReference && [part.reference, part.sap].includes(callout.partReference))
+            || (sameItemMarkers.length === 1 && !sameItemMarkers[0].partReference ? sameItemMarkers[0] : undefined)
           : isMovement || (positionedPart?.reference === part.reference && positionedPart?.sap === part.sap)
           ? view.callouts.find(callout => callout.item === part.item)
           : undefined;
@@ -542,8 +544,7 @@ function applyMarkerSearch(){const markers=[...marks.querySelectorAll('.hotspot'
         if (manualModel) {
           const parts = (v.bom || []).filter(part => markerMatches({ item: part.item, part }, markerQuery, v));
           if (!parts.length) return [];
-          const markers = indexManualMarkers(v);
-          return parts.map(part => ({ v, part, c: markers.get(part.item) || part }));
+          return parts.map(part => ({ v, part, c: v.callouts.find(callout => callout.item === part.item && callout.partReference && [part.reference, part.sap].includes(callout.partReference)) || v.callouts.find(callout => callout.item === part.item && !callout.partReference) || v.callouts.find(callout => callout.item === part.item) || part }));
         }
         const matchesInView = v.callouts.filter(c => !c.draft && markerMatches(c, markerQuery, v))
           .map(c => ({ v, c }));
@@ -693,13 +694,14 @@ function applyMarkerSearch(){const markers=[...marks.querySelectorAll('.hotspot'
     }
 
     editor = window.createCatalogPlanEditor({
-      data, canvas, marks, parts: partsEl, detail, esc, sync, partFor, pieceKey,
+      data, canvas, marks, parts: partsEl, detail, esc, sync, partFor, partForCallout, pieceKey,
       getView: () => view, getSelected: () => selected, getRows: () => sharedRows,
       getNames: () => technicalNames,
       getName: part => technicalNameFor(part.item,view,part),
       nameKey: part => window.catalogPartNameKey(brandId,part),
       isBusy: () => Boolean(placementDraft || markerBatch.length || technicalNameEditing),
       redraw: () => setView(view),
+      onLogNotice: message => { document.getElementById('hint').textContent = message; },
       refresh: async () => { sharedSnapshot = undefined; await refreshSharedCatalog(true); },
       onConflict: () => { sharedSnapshot = undefined; },
     });
