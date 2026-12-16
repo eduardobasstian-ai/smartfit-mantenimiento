@@ -660,3 +660,6 @@ a.equipment-card:hover {
   .plan-edit-rows fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .plan-edit-dialog { padding: 12px; }
 }
+
+.catalog-editor-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 10px 0; }
+.catalog-conflict-export { font-size: 11px; }
