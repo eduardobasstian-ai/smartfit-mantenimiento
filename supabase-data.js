@@ -1545,6 +1545,19 @@
     if (!response.ok) throw new Error(result.error || text || `No se pudo gestionar la cuenta (${response.status}).`);
     return result;
   }
+  async function revokeAllSessions() {
+    if (!auth()?.access_token) throw new Error("No hay una sesión autenticada de Supabase.");
+    const response = await authorizedFetch(`${URL}/functions/v1/admin-revoke-all-sessions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}"
+    });
+    const text = await response.text();
+    let result = {};
+    try { result = text ? JSON.parse(text) : {}; } catch (error) {}
+    if (!response.ok) throw new Error(result.error || text || `No se pudieron cerrar las sesiones (${response.status}).`);
+    return result;
+  }
   const cleanName = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("es");
   const dateOnly = value => String(value || "").slice(0, 10);
   function setLocal(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
@@ -2624,6 +2637,6 @@
     try { return JSON.parse(sessionStorage.getItem(key) || "null"); } catch (error) { return null; }
   }
 
-  global.SmartFitSupabaseData = { hydrate, manageUser, persistSite, persistBrand, deleteBrand, deleteSite, recordAccess, syncPendingAccessLogs, startRealtimeSync, persistTicket: persistTicketQueued, assignTicketTechnician, listAssignableTicketTechnicians, persistMachineRecord, retryPending: flushPending, getReportImages, loadMachineRecordMedia, prepareMachineRecordStorage, writeMachineRecordCache, getMachineRecordWithCachedMediaSync, prepareTicketStorage, writeTicketCache, getTicketsWithCachedMediaSync, listCommonKnowledgeEntries, saveCommonKnowledgeEntry, uploadCommonKnowledgeImage, deleteCommonKnowledgeImages, getCommonKnowledgeImageUrls, saveInspectionBatch, listInspectionRecords, listCoordinatorInfrastructureSummary, listInfrastructureCatalog, listInfrastructureVisits, saveInfrastructureVisit, getInfrastructurePhotoUrls, saveInfrastructureSector, deleteInfrastructureSector, saveInfrastructureEvent, saveInfrastructureEvents, deleteInfrastructureEvents, deleteInfrastructureEvent, listPendingInspectionCounts, getInspectionPhotoUrls, updateInspectionStatus, startInspectionExecution, importLocalCommonKnowledge };
+  global.SmartFitSupabaseData = { hydrate, manageUser, revokeAllSessions, persistSite, persistBrand, deleteBrand, deleteSite, recordAccess, syncPendingAccessLogs, startRealtimeSync, persistTicket: persistTicketQueued, assignTicketTechnician, listAssignableTicketTechnicians, persistMachineRecord, retryPending: flushPending, getReportImages, loadMachineRecordMedia, prepareMachineRecordStorage, writeMachineRecordCache, getMachineRecordWithCachedMediaSync, prepareTicketStorage, writeTicketCache, getTicketsWithCachedMediaSync, listCommonKnowledgeEntries, saveCommonKnowledgeEntry, uploadCommonKnowledgeImage, deleteCommonKnowledgeImages, getCommonKnowledgeImageUrls, saveInspectionBatch, listInspectionRecords, listCoordinatorInfrastructureSummary, listInfrastructureCatalog, listInfrastructureVisits, saveInfrastructureVisit, getInfrastructurePhotoUrls, saveInfrastructureSector, deleteInfrastructureSector, saveInfrastructureEvent, saveInfrastructureEvents, deleteInfrastructureEvents, deleteInfrastructureEvent, listPendingInspectionCounts, getInspectionPhotoUrls, updateInspectionStatus, startInspectionExecution, importLocalCommonKnowledge };
 })(window);
 
