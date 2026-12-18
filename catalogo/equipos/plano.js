@@ -133,6 +133,48 @@ window.createCatalogPlan = async () => {
     }
     function handleViewMenuPointer(event) { if (!event.target.closest('#viewContextMenu')) closeViewMenu(); }
     function handleViewMenuKey(event) { if (event.key === 'Escape') closeViewMenu(); }
+    function askViewName(entry) {
+      return new Promise(resolve => {
+        const dialog = document.createElement('dialog');
+        dialog.className = 'ref-dialog';
+        dialog.setAttribute('aria-labelledby', 'renameViewTitle');
+        const form = document.createElement('form');
+        const title = document.createElement('h2');
+        title.id = 'renameViewTitle'; title.textContent = 'Cambiar nombre de la vista';
+        const description = document.createElement('p');
+        description.textContent = 'El nuevo nombre se sincronizará con el catálogo.';
+        const fields = document.createElement('div'); fields.className = 'ref-fields';
+        const label = document.createElement('label'); label.textContent = 'Nombre de la vista';
+        const input = document.createElement('input');
+        input.type = 'text'; input.maxLength = 100; input.required = true; input.autocomplete = 'off';
+        input.value = window.catalogViewName(entry).es;
+        label.append(input); fields.append(label);
+        const actions = document.createElement('div'); actions.className = 'ref-actions';
+        const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn'; cancel.textContent = 'Cancelar';
+        const save = document.createElement('button'); save.type = 'submit'; save.className = 'btn primary'; save.textContent = 'Guardar nombre';
+        actions.append(cancel, save); form.append(title, description, fields, actions); dialog.append(form);
+        document.body.append(dialog);
+        let settled = false;
+        const finish = value => {
+          if (settled) return;
+          settled = true;
+          if (dialog.open) dialog.close();
+          dialog.remove();
+          resolve(value);
+        };
+        cancel.addEventListener('click', () => finish(null));
+        dialog.addEventListener('cancel', event => { event.preventDefault(); finish(null); });
+        form.addEventListener('submit', event => {
+          event.preventDefault();
+          const value = input.value.trim();
+          if (!value) { input.setCustomValidity('Escribe un nombre para la vista.'); input.reportValidity(); return; }
+          finish(value);
+        });
+        input.addEventListener('input', () => input.setCustomValidity(''));
+        dialog.showModal();
+        requestAnimationFrame(() => { input.focus(); input.select(); });
+      });
+    }
     async function restoreViewDefaults(entry) {
       if (!sync.canWrite) throw new Error('Tu perfil no tiene permiso para restaurar vistas.');
       const noun = entry.custom ? 'restablecer' : 'restaurar a su estado predeterminado';
@@ -230,11 +272,16 @@ window.createCatalogPlan = async () => {
         add('Eliminar vista', () => saveViewRecord(entry, { deleted: true, hidden: false }), { section: true, danger: true });
       } else {
         add('Cambiar nombre', async () => {
-          const name = prompt('Nuevo nombre de la vista:', window.catalogViewName(entry).es);
-          if (!name?.trim()) return;
+          const name = await askViewName(entry);
+          if (!name) return;
           const original = baseCatalog.views.find(item => item.id === entry.id);
           const originalEnglishLabel = original ? window.catalogViewName(original).en : '';
-          await saveViewRecord(entry, { label: name.trim(), labelEn: originalEnglishLabel });
+          try {
+            await saveViewRecord(entry, { label: name, labelEn: originalEnglishLabel });
+            document.getElementById('hint').textContent = 'Nombre de la vista guardado y sincronizado.';
+          } catch (error) {
+            document.getElementById('hint').textContent = `No se pudo guardar el nombre de la vista: ${error.message || 'comprueba la conexión y tus permisos.'}`;
+          }
         });
         add('Eliminar vista', async () => { if (!confirm(`¿Mover “${window.catalogViewName(entry).es}” a vistas eliminadas? Podrás restaurarla después.`)) return; if (visibleViews().length <= 1) throw new Error('Debe quedar al menos una vista visible.'); await saveViewRecord(entry, { deleted: true, hidden: false }); }, { danger: true });
       }
