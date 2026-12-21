@@ -20,6 +20,7 @@ jobs:
       tag: ${{ steps.backup.outputs.tag }}
       tag_exists: ${{ steps.backup.outputs.tag_exists }}
       build_ref: ${{ steps.backup.outputs.build_ref }}
+      backup_file: ${{ steps.backup.outputs.backup_file }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +28,6 @@ jobs:
       - name: Respaldar estado anterior y preparar versión
         id: backup
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PREVIOUS_SHA: ${{ github.event.before }}
           CURRENT_SHA: ${{ github.sha }}
           RUN_ID: ${{ github.run_id }}
@@ -73,11 +73,17 @@ jobs:
           echo "tag_exists=$tag_exists" >> "$GITHUB_OUTPUT"
           echo "build_ref=$build_ref" >> "$GITHUB_OUTPUT"
 
-          short_sha="${backup_sha:0:12}"
-          ref="refs/heads/backup/antes-publicar/catalogo/${tag}-${short_sha}-${RUN_ID}"
-          gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="$ref" -f sha="$backup_sha"
-          echo "Respaldo creado: $ref -> $backup_sha"
+          backup_file="catalogo-desktop-previo-${backup_sha:0:12}-${RUN_ID}.txt"
+          printf '%s\n' "$backup_sha" > "$backup_file"
+          echo "backup_file=$backup_file" >> "$GITHUB_OUTPUT"
+          echo "Respaldo verificable guardado: $backup_file -> $backup_sha"
           echo "should_release=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.backup.outputs.should_release == 'true'
+        with:
+          name: respaldo-desktop-previo-${{ github.run_id }}
+          path: ${{ steps.backup.outputs.backup_file }}
+          retention-days: 90
 
   release:
     runs-on: windows-latest

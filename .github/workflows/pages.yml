@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -17,10 +17,15 @@ concurrency:
 jobs:
   backup:
     runs-on: ubuntu-latest
+    outputs:
+      backup_file: ${{ steps.backup.outputs.backup_file }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Respaldar versión anterior antes de publicar
+        id: backup
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PREVIOUS_SHA: ${{ github.event.before }}
           CURRENT_SHA: ${{ github.sha }}
           RUN_ID: ${{ github.run_id }}
@@ -29,10 +34,15 @@ jobs:
           if [ -z "$backup_sha" ] || [ "$backup_sha" = "0000000000000000000000000000000000000000" ]; then
             backup_sha="$CURRENT_SHA"
           fi
-          short_sha="${backup_sha:0:12}"
-          ref="refs/heads/backup/antes-publicar/web/${short_sha}-${RUN_ID}"
-          gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="$ref" -f sha="$backup_sha"
-          echo "Respaldo creado: $ref -> $backup_sha"
+          backup_file="catalogo-web-previo-${backup_sha:0:12}-${RUN_ID}.txt"
+          printf '%s\n' "$backup_sha" > "$backup_file"
+          echo "backup_file=$backup_file" >> "$GITHUB_OUTPUT"
+          echo "Respaldo verificable guardado: $backup_file -> $backup_sha"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-web-previo-${{ github.run_id }}
+          path: ${{ steps.backup.outputs.backup_file }}
+          retention-days: 90
 
   build:
     runs-on: ubuntu-latest
