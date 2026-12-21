@@ -162,6 +162,9 @@
     });
   }
   for (const [nav, disclosure] of sidebarDisclosureByNav) {
+    // El submenú es una mejora progresiva: una diferencia temporal entre el HTML
+    // y este controlador no debe impedir que se inicialice el resto de Equipos.
+    if (!disclosure) continue;
     disclosure.addEventListener("click", () => {
       openSidebarNav = openSidebarNav === nav ? null : nav;
       updateSidebarContext(window.location.hash, nav);

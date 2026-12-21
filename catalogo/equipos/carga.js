@@ -4,7 +4,7 @@
     'inventario-busqueda.js': '20261129-matrix1',
     'pedidos.js': '20261219-skeleton3',
     'inventario.js': '20261219-skeleton3',
-    'equipos.js': '20261219-layout-skeleton1',
+    'equipos.js': '20261221-disclosure-guard1',
     'catalogo-edicion.js': '20261216-marker-delete1',
     'plano.js': '20261220-detail-panel-skeleton1',
     'catalogo-cambios.js': '20261216-marker-delete1',
