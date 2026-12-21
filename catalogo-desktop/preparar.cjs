@@ -7,6 +7,16 @@ fs.mkdirSync(destination, { recursive: true });
 for (const name of ["catalogo.html", "cambiar-clave.html", "index.html", "supabase-auth.js", "tema-estandar.css", "IMG", "equipos", "catalogo-assets"]) {
   fs.cpSync(path.join(source, name), path.join(destination, name), { recursive: true });
 }
+const regionScript = path.join(destination, "Menu_Lateral_SoftWorld", "region.js");
+fs.mkdirSync(path.dirname(regionScript), { recursive: true });
+fs.copyFileSync(path.join(source, "Menu_Lateral_SoftWorld", "region.js"), regionScript);
+const appFlagsSource = path.join(__dirname, "node_modules", "flag-icons", "flags", "4x3");
+const appFlagsDestination = path.join(destination, "Menu_Lateral_SoftWorld", "flags");
+fs.cpSync(appFlagsSource, appFlagsDestination, { recursive: true });
+fs.copyFileSync(
+  path.join(__dirname, "node_modules", "flag-icons", "LICENSE"),
+  path.join(destination, "Menu_Lateral_SoftWorld", "flags-LICENSE.txt")
+);
 for (const file of fs.readdirSync(path.join(source, "marcas"), { recursive: true, withFileTypes: true })) {
   if (!file.isFile() || !/logo.*\.(png|jpe?g|avif|webp|ico)$/i.test(file.name)) continue;
   const original = path.join(file.parentPath, file.name);

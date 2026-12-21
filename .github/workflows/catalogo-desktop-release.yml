@@ -115,6 +115,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas de los nuevos equipos Matrix.' }
       - run: npm ci
         working-directory: catalogo-desktop
+      - name: Verificar banderas locales de escritorio
+        run: node scripts/verificar-banderas-catalogo.cjs
       - run: npm run build
         working-directory: catalogo-desktop
       - name: Publicar instalador e información de actualización
