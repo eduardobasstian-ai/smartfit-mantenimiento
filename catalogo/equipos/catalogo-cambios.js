@@ -15,6 +15,12 @@
       const record = row.valor;
       if (record?.restoreDefault === true) continue;
       const view = views.get(record?.viewId);
+      if (record?.deleted === true) {
+        if (view && record.callout?.key) {
+          view.callouts = view.callouts.filter(marker => marker.key !== record.callout.key);
+        }
+        continue;
+      }
       if (!view || !record?.callout?.key || !record.part) continue;
       const index = view.callouts.findIndex(marker => marker.key === record.callout.key);
       if (index < 0) view.callouts.push(structuredClone(record.callout));

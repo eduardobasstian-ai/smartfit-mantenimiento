@@ -119,7 +119,7 @@ begin
     'allSites', all_sites,
     'sites', allowed_sites,
     'technicians', allowed_technicians,
-    'canExport', actor_role in ('administrador', 'supervisor'),
+    'canExport', actor_role in ('administrador', 'supervisor', 'bodega'),
     'canEdit', false
   );
 end;

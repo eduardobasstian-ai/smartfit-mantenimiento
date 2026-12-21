@@ -85,6 +85,7 @@ window.createCatalogInventory = (brands, models) => {
   if (!Array.isArray(sharedRecords)) sharedRecords = null;
   let inventoryLoading;
   let inventoryReady = false;
+  let inventorySkeletonStartedAt = null;
   let inventoryWriting = false;
   let lastInventoryRead = 0;
   let editingVersion = 0;
@@ -119,7 +120,7 @@ window.createCatalogInventory = (brands, models) => {
     if (!force && Date.now() - lastInventoryRead < 5000) return;
     const version = sessionVersion;
     inventoryLoading = (async () => {
-      $("inventoryStatus").textContent = "Sincronizando inventario…";
+      if (inventorySkeletonStartedAt === null) $("inventoryStatus").textContent = "Sincronizando inventario…";
       let rows = await window.CatalogSync.readInventory();
       if (version !== sessionVersion) return;
       let failedImport = false;
@@ -148,6 +149,14 @@ window.createCatalogInventory = (brands, models) => {
       if (inventoryChanged) cacheInventory(rows);
       inventoryReady = true;
       lastInventoryRead = Date.now();
+      if (inventorySkeletonStartedAt !== null) {
+        if (!$("inventoryView").hidden) await window.catalogWaitForSkeleton(inventorySkeletonStartedAt);
+        if (version !== sessionVersion) return;
+        inventorySkeletonStartedAt = null;
+        $("inventoryList").removeAttribute("aria-busy");
+        delete $("inventoryList").dataset.catalogSkeletonStartedAt;
+      }
+      $("inventoryStatus").removeAttribute("aria-busy");
       $("inventoryStatus").textContent = failedImport
         ? "Algunos registros locales siguen pendientes de compartir. Conservamos sus datos en este dispositivo."
         : "Inventario compartido actualizado.";
@@ -157,7 +166,16 @@ window.createCatalogInventory = (brands, models) => {
         await refreshReferences(force);
       }
     })().catch(error => {
-      if (version === sessionVersion) $("inventoryStatus").textContent = inventoryError(error);
+      if (version === sessionVersion) {
+        $("inventoryStatus").textContent = inventoryError(error);
+        $("inventoryStatus").removeAttribute("aria-busy");
+        if (inventorySkeletonStartedAt !== null) {
+          $("inventoryList").replaceChildren(document.createTextNode("No se pudo cargar el inventario. Reintenta la sincronización."));
+          $("inventoryList").removeAttribute("aria-busy");
+          delete $("inventoryList").dataset.catalogSkeletonStartedAt;
+          inventorySkeletonStartedAt = null;
+        }
+      }
     }).finally(() => {
       if (version === sessionVersion) inventoryLoading = null;
     });
@@ -405,7 +423,8 @@ window.createCatalogInventory = (brands, models) => {
         if (matches.length === 30) break;
       }
     }
-    $("inventoryMatches").innerHTML = matches.map((part, index) => `
+    const matchesContainer = $("inventoryMatches");
+    matchesContainer.innerHTML = matches.map((part, index) => `
       <button type="button" data-stock-link="${index}">
         <strong>${esc(part.technicalName || part.name)}</strong>
         ${partSupplierName(part) ? `<small class="inventory-part-supplier">${esc(partSupplierName(part))}</small>` : ""}
@@ -419,11 +438,13 @@ window.createCatalogInventory = (brands, models) => {
         </span>
       </button>`).join("") || (!modelId || picker.hidden ? ""
         : pickerErrors.has(modelId) ? '<p>No se pudo cargar el catálogo del equipo.</p><button type="button" data-retry-inventory-model>Reintentar</button>'
-        : !index ? '<p role="status">Cargando repuestos…</p>'
+        : !index ? `<span class="sr-only">Cargando repuestos…</span>${window.catalogSkeletonMarkup(2)}`
         : query ? "<p>Sin coincidencias disponibles.</p>" : "");
-    const retry = $("inventoryMatches").querySelector("[data-retry-inventory-model]");
+    if (modelId && !picker.hidden && !index && !pickerErrors.has(modelId)) matchesContainer.setAttribute("aria-busy", "true");
+    else matchesContainer.removeAttribute("aria-busy");
+    const retry = matchesContainer.querySelector("[data-retry-inventory-model]");
     if (retry) retry.onclick = () => preparePicker(modelId);
-    for (const button of $("inventoryMatches").querySelectorAll("[data-stock-link]")) {
+    for (const button of matchesContainer.querySelectorAll("[data-stock-link]")) {
       button.onclick = () => {
         links.push(matches[Number(button.dataset.stockLink)]);
         formStatus.textContent = "";
@@ -734,16 +755,32 @@ window.createCatalogInventory = (brands, models) => {
       .finally(() => { if (version === sessionVersion) referencesLoading = null; });
     return referencesLoading;
   }
-  function preparePicker(modelId) {
+  async function preparePicker(modelId) {
     pickerErrors.delete(modelId);
+    const startedAt = performance.now();
     renderPicker();
     if (!modelId) return;
-    indexModel(modelId, true).catch(() => pickerErrors.add(modelId)).finally(() => {
-      if (dialog.open) renderPicker();
-    });
+    try { await indexModel(modelId, true); }
+    catch { pickerErrors.add(modelId); }
+    await window.catalogWaitForSkeleton(startedAt);
+    if (dialog.open) renderPicker();
   }
   function refresh() {
-    renderInventory();
+    const list = $("inventoryList");
+    if (window.CatalogSync.active && !inventoryReady && records().length === 0) {
+      inventorySkeletonStartedAt = Number(list.dataset.catalogSkeletonStartedAt) ||
+        window.catalogShowSkeleton(list, "Cargando inventario compartido…", 12);
+      list.querySelector(".catalog-skeleton-grid")?.classList.add("catalog-inventory-skeleton");
+      $("inventoryStatus").textContent = "Cargando inventario compartido…";
+      $("inventoryStatus").setAttribute("aria-busy", "true");
+    } else {
+      inventorySkeletonStartedAt = null;
+      renderInventory();
+      $("inventoryStatus").removeAttribute("aria-busy");
+      if (!window.CatalogSync.active) $("inventoryStatus").textContent = "";
+      list.removeAttribute("aria-busy");
+      delete list.dataset.catalogSkeletonStartedAt;
+    }
     syncInventory();
     refreshReferences();
   }
@@ -756,6 +793,7 @@ window.createCatalogInventory = (brands, models) => {
     loading = null;
     inventoryLoading = null;
     inventoryReady = false;
+    inventorySkeletonStartedAt = null;
     lastInventoryRead = 0;
     indexes.clear();
     inventoryMarkup = undefined;

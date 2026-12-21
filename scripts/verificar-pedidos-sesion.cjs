@@ -6,7 +6,7 @@ vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync('catalogo/equipos/sincronizacion.js','utf8'),sandbox);
 const sync=sandbox.window.CatalogSync;
 const settings=role=>({role,url:'https://test.invalid',key:'test',getToken:async()=> 'test'});
-const context=role=>({role,allSites:role!=='supervisor',sites:[],technicians:[],canEdit:false,canExport:true});
+const context=role=>({role,allSites:['administrador','bodega'].includes(role),sites:[],technicians:[],canEdit:false,canExport:true});
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
   sync.connect(settings('supervisor'));
@@ -32,5 +32,5 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
   const invalid=sync.readOrdersContext();await flush();
   resolveFetch({ok:true,json:async()=>({...context('supervisor'),allSites:true})});
   await assert.rejects(invalid,/inválido/);
-  console.log('OK: peticiones deduplicadas, caché por sesión, respuesta antigua descartada, sesión cerrada y Bodega con permisos del Catálogo y exportación de Pedidos.');
+  console.log('OK: peticiones deduplicadas, caché por sesión, respuesta antigua descartada, cierre y Bodega con permisos de Supervisor y alcance global.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

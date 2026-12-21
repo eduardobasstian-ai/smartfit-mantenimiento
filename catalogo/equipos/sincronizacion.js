@@ -410,4 +410,3 @@ window.CatalogSync = (() => {
     removePhoto(item) { return modelScope("t600x-sf").removePhoto(item); },
   };
 })();
-

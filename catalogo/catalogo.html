@@ -5,9 +5,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#101116">
+  <script>
+    (() => {
+      let theme = "dark";
+      try { theme = localStorage.getItem("smartfit.catalog.theme") === "light" ? "light" : "dark"; } catch (_) {}
+      const hash = location.hash.toLowerCase();
+      const route = /^#equipos\/[^/]+\/[^/]+$/.test(hash) || hash.startsWith("#repuestos/") ? "plan"
+        : hash === "#inventario" ? "inventory"
+        : hash === "#pedidos" || hash === "#repuestos" ? "orders" : "directory";
+      document.documentElement.dataset.catalogTheme = theme;
+      document.documentElement.dataset.catalogBootRoute = route;
+      let sidebarState = "expanded";
+      try { sidebarState = localStorage.getItem("smartfit.catalog.sidebarCollapsed.v1") === "1" ? "collapsed" : "expanded"; } catch (_) {}
+      document.documentElement.dataset.catalogSidebar = sidebarState;
+    })();
+  </script>
   <title>Catálogo</title>
   <style>
-    :root{color-scheme:dark;--bg:#101116;--surface:#191b22;--surface2:#22252e;--line:#343743;--yellow:#ffb51b;--blue:#62b8ff;--text:#f4f5f7;--muted:#a6a9b4;font-family:Inter,"Segoe UI",Arial,sans-serif}
+    :root{font-family:Inter,"Segoe UI",Arial,sans-serif}
     *{box-sizing:border-box}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#25232a 0%,transparent 55%),var(--bg);color:var(--text);font-family:Inter,"Segoe UI",Arial,sans-serif;display:flex;flex-direction:column}button,input{font:inherit}button{color:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
     .topbar{position:relative;width:100%;min-height:76px;padding:16px clamp(18px,5vw,64px);border-bottom:1px solid #292b33;display:flex;align-items:center;justify-content:space-between;gap:18px;overflow:hidden}.topbar:after{content:"";position:absolute;z-index:0;right:-20px;top:-42px;width:260px;height:88px;border-bottom:5px solid var(--yellow);border-radius:0 0 70% 50%;transform:rotate(-10deg);box-shadow:0 4px 16px #ffb51b55}.brand{display:flex;align-items:center;gap:13px;position:relative;z-index:1}.brand-mark{display:block;width:auto;height:42px;max-width:120px;object-fit:contain;flex-shrink:0}.brand-copy{min-width:0}.brand-heading{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px}.brand-title{margin:0;font-size:15px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}.brand-subtitle{margin:5px 0 0;color:var(--muted);font-size:12px}.app-shell{display:grid;grid-template-columns:128px minmax(0,1fr);min-height:calc(100vh - 76px);width:100%;max-width:none;margin:0}.sidebar{padding:14px 7px;border-right:1px solid #2d3038;background:#15171d}.side-link{display:flex;align-items:center;gap:9px;width:100%;padding:11px 10px;border:1px solid transparent;border-radius:9px;background:transparent;color:#c5c7cf;text-align:left;font-size:12px}.side-link .ico{width:18px;text-align:center;font-size:17px}.side-link.active{color:var(--yellow);background:#2b261b;border-color:#4b3d20}.wrap{min-width:0;width:100%;max-width:none;margin:0;padding:16px clamp(12px,1.8vw,28px) 26px}.intro h1{font-size:clamp(23px,2.2vw,31px);line-height:1.12;margin:0;letter-spacing:-.025em}.intro p{color:var(--muted);font-size:14px;margin:4px 0 0}.search-actions{display:flex;align-items:center;gap:10px;flex:0 1 440px}.search{position:relative;display:block;flex:1;min-width:180px}.search input{width:100%;padding:10px 36px;border:1px solid #777982;border-radius:8px;background:#17181e;color:var(--text)}.search:before{content:"⌕";position:absolute;left:12px;top:4px;color:#d5d6da;font-size:23px}.search:after{content:"×";position:absolute;right:12px;top:7px;color:#c9cbd1;font-size:18px;pointer-events:none}.btn{border:1px solid var(--line);background:var(--surface2);border-radius:9px;padding:10px 13px;font-size:13px;font-weight:750;white-space:nowrap}.btn:hover{border-color:var(--yellow)}.btn.primary{background:var(--yellow);border-color:var(--yellow);color:#16120a}.tabs{display:flex;gap:7px;overflow:auto;padding:2px 0 9px;scrollbar-width:thin}.tab{border:1px solid #343743;background:#1c1e25;border-radius:9px 9px 0 0;padding:9px 13px;color:#d2d3d9;font-size:12px;white-space:nowrap}.tab.active{color:var(--yellow);border-color:#655125;background:#26231c;box-shadow:inset 0 -2px var(--yellow)}.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,298px);gap:12px;align-items:stretch}.plan-panel,.detail-panel{min-width:0;border:1px solid var(--line);border-radius:11px;background:linear-gradient(145deg,#1b1d25,#171920);overflow:hidden}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px}.toolbar h2{font-size:14px;margin:0}.toolbar p{font-size:10px;color:var(--muted);margin:3px 0 0}.actions{display:flex;gap:6px}.zoom-btn{width:30px;height:30px;padding:0;font-size:19px;line-height:1}.canvas-shell{position:relative;display:block;border:1px solid #dadde4;border-radius:9px;background:#f7f7f8;overflow:auto;max-height:min(71vh,850px);overscroll-behavior:contain;margin:0 10px 8px;scrollbar-gutter:stable}.canvas{position:relative;flex:0 0 auto;width:100%;min-width:0;background:#fff;line-height:0;transition:width .16s ease}.canvas>img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill;user-select:none;-webkit-user-drag:none}.plan-badge{position:absolute;z-index:3;top:10px;left:10px;padding:5px 9px;border:1px solid #c6c8ce;border-radius:6px;background:#fffffff2;color:#202127;font-size:10px;font-weight:750;line-height:1.1}.plan-badge:before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:var(--yellow);vertical-align:-1px}.zoom-controls-dock{position:sticky;z-index:5;top:8px;left:0;right:0;height:0;display:flex;justify-content:flex-end;padding-right:8px;pointer-events:none}.zoom-controls{position:relative;display:grid;gap:4px;margin-top:8px;pointer-events:auto}.zoom-controls .btn{width:36px;height:36px;padding:0;font-size:18px;box-shadow:0 2px 10px #0007}.zoom-controls .btn{width:29px;height:29px;padding:0;background:#fffffff2;color:#191a20;border-color:#aaa;box-shadow:0 2px 10px #0007}.zoom-controls .zoom-reset svg{display:block;width:15px;height:15px;margin:auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .22s ease}.zoom-controls .zoom-reset:hover svg{transform:rotate(45deg)}.canvas-shell.is-zoomed{cursor:grab;touch-action:pan-x pan-y}.canvas-shell.is-dragging{cursor:grabbing;user-select:none}.canvas-shell.is-dragging *{user-select:none}.hotspot{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);z-index:1;border:1px solid #fff;border-radius:999px;background:#ffb51b;color:#17130a;padding:3px 6px;font-size:9px;font-weight:900;line-height:1;box-shadow:0 2px 8px #0008;white-space:nowrap}.hotspot:hover,.hotspot.selected{background:var(--blue);color:#071421;transform:translate(-50%,-50%) scale(1.15);z-index:2}.canvas-foot{display:flex;justify-content:space-between;gap:8px;padding:0 11px 10px;color:var(--muted);font-size:9px}.detail-panel{position:relative}.detail{padding:14px}.detail h3{font-size:17px;margin:0 0 11px;padding-left:12px;border-left:4px solid var(--yellow)}.detail-sub{color:var(--muted);font-size:11px;margin:0 0 10px}.photo{height:102px;border:1px solid var(--line);border-radius:9px;background:#f7f7f8;display:grid;place-items:center;overflow:hidden;color:#737783;font-size:10px;text-align:center;margin-bottom:10px;padding:5px}.photo img{width:100%;height:100%;object-fit:contain}.table{width:100%;border-collapse:collapse;font-size:11px}.table th,.table td{padding:6px 6px;text-align:left;vertical-align:top;border-top:1px solid #4a4c55;overflow-wrap:anywhere}.table th{width:36%;color:#aeb1bb;font-weight:500}.table td{color:#f1f2f4;font-weight:750}.upload{display:grid;grid-template-columns:36% minmax(0,1fr);align-items:center;column-gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid #4a4c55}.upload-label{display:block;padding-left:6px;color:#aeb1bb;font-size:11px;font-weight:700;line-height:1.35;text-align:left}.upload input{box-sizing:border-box;width:100%;max-width:100%;min-width:0;font-size:9px;color:var(--muted)}.upload>#removePhoto{grid-column:2;justify-self:start}.fine{margin:7px 0 0;color:var(--muted);font-size:9px;line-height:1.4}.empty{padding:15px 8px;text-align:center;color:var(--muted);font-size:11px}.parts-details{margin:9px 10px 10px;border:1px solid var(--line);border-radius:9px;background:#191b22}.parts-details summary{padding:9px 11px;color:#dfe0e4;font-size:11px;font-weight:750;cursor:pointer}.parts{padding:8px;display:grid;gap:5px;max-height:200px;overflow:auto}.part-row{display:grid;grid-template-columns:65px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;padding:7px 8px;text-align:left;border:1px solid transparent;border-radius:8px;background:#22252e}.part-row:hover,.part-row.selected{border-color:var(--yellow)}.part-code{font-weight:900;color:var(--yellow);font-size:11px}.part-desc{font-size:10px;line-height:1.3;color:#e4e5e9}.part-qty{font-size:9px;color:var(--muted);white-space:nowrap}.footer{margin-top:10px;color:#858894;font-size:9px;text-align:center}.hidden{display:none!important}
     @media(max-width:900px){.app-shell{grid-template-columns:1fr}.sidebar{display:flex;gap:4px;padding:6px 10px;border-right:0;border-bottom:1px solid #2d3038}.side-link{justify-content:center;flex:1;padding:8px 6px}.side-link .ico{width:auto}.workspace{grid-template-columns:minmax(0,1fr) minmax(245px,34%)}.canvas-shell{max-height:68vh}}
@@ -29,9 +44,63 @@
     .toolbar{padding-top:7px;padding-bottom:7px}
     @media(max-width:900px){.catalog-nav-row{flex-wrap:wrap;gap:4px;margin-bottom:7px}.tabs{flex:1 1 100%;gap:6px;padding-bottom:0}.view-model{font-size:11px;padding:6px 2px}}
     @media(max-width:380px){.view-model{font-size:10px;white-space:normal;min-width:110px;max-width:42vw}}
-    .catalog-session{position:relative;z-index:2;flex:0 0 auto;gap:14px}
-    .catalog-session button{position:relative;z-index:2;min-height:50px;padding:12px 18px;border:1px solid #66501f;border-radius:13px;background:#2b2518;color:#ffb511;font:inherit;font-weight:800;box-shadow:none}
-    .catalog-session button:hover{border-color:#ffb511;background:#332a17}
+    .catalog-session{position:relative;z-index:2;flex:0 1 auto;gap:18px}
+    .catalog-session-identity{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+    .catalog-session-identity .catalog-role{color:var(--muted,#aeb4c2);font-size:.84rem}
+    .catalog-session-identity strong{color:var(--text,#f4f5f7)}
+    .catalog-session-tools{display:flex;align-items:center;gap:9px}
+    .catalog-session .catalog-country-flag{width:23px;height:23px;border:1px solid #ffffff35;border-radius:50%;object-fit:cover;background:#20222a}
+    .catalog-session select{height:38px;min-width:125px;padding:0 30px 0 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface2);color:var(--text);font:inherit;font-size:.84rem}
+    .catalog-session .catalog-icon-button{display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--surface2);color:var(--text);transition:border-color .15s ease,background .15s ease}
+    .catalog-session .catalog-icon-button:hover{border-color:var(--yellow)}
+    .catalog-session .catalog-theme-button{color:var(--yellow)}
+    .catalog-session .catalog-theme-button[data-theme="light"]{color:#111216}
+    .catalog-session .catalog-icon-button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .catalog-session .catalog-theme-button .icon-moon{display:none;fill:currentColor;stroke:none}
+    .catalog-session .catalog-theme-button[data-theme="light"] .icon-sun{display:none}
+    .catalog-session .catalog-theme-button[data-theme="light"] .icon-moon{display:block}
+    .catalog-session .catalog-logout{width:40px;height:40px}
+    .brand-logo{position:relative;display:block;flex:0 0 auto;width:113px;height:42px}
+    .brand-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+    .brand-logo .brand-mark-light-smart,.brand-logo .brand-mark-light-fit{display:none}
+    html[data-catalog-theme="light"] body{background:#f4f4f4;color:#171717}
+    html[data-catalog-theme="light"] .topbar{background:#fff;border-bottom-color:#dedede}
+    html[data-catalog-theme="light"] .brand-logo .brand-mark{display:none}
+    html[data-catalog-theme="light"] .brand-logo .brand-mark-light-smart{display:block;filter:brightness(0);clip-path:inset(0 40% 0 0)}
+    html[data-catalog-theme="light"] .brand-logo .brand-mark-light-fit{display:block;clip-path:inset(0 0 0 60%);filter:drop-shadow(0 0 .55px #111)}
+    html[data-catalog-theme="light"] .app-shell{background:#f4f4f4}
+    html[data-catalog-theme="light"] .sidebar{background:#fff;border-color:#d4d4d4}
+    html[data-catalog-theme="light"] .side-link{color:#292929}
+    html[data-catalog-theme="light"] .side-link.active,html[data-catalog-theme="light"] .sidebar-nav-group.route-active{background:#fff4d6;border-color:#ead38d}
+    html[data-catalog-theme="light"] .sidebar-context{background:#fff;border-color:#d4d4d4}
+    html[data-catalog-theme="light"] .sidebar-sub-link{color:#292929}
+    html[data-catalog-theme="light"] .sidebar-sub-link[aria-current="page"]{background:#fff4d6;border-color:#ead38d}
+    html[data-catalog-theme="light"] #catalogApp .sidebar .side-link.active,
+    html[data-catalog-theme="light"] #catalogApp .sidebar .side-link:hover,
+    html[data-catalog-theme="light"] #catalogApp .sidebar-nav-group.route-active>.side-link{background:#2b261b;border-color:#4b3d20;color:var(--yellow)}
+    html[data-catalog-theme="light"] #catalogApp .sidebar-nav-group.has-submenu:hover{background:#2b261b;border-color:#4b3d20}
+    html[data-catalog-theme="light"] #catalogApp .sidebar-context{background:#fff;color:#171717;border-color:#d3d3d3;box-shadow:0 12px 32px #0003}
+    html[data-catalog-theme="light"] #catalogApp.sidebar-collapsed .sidebar-context:not([hidden]){background:#fff;color:#171717;border-color:#d3d3d3}
+    html[data-catalog-theme="light"] #catalogApp .sidebar-context-title{color:#555}
+    html[data-catalog-theme="light"] #catalogApp .sidebar-sub-link{background:transparent;color:#171717}
+    html[data-catalog-theme="light"] #catalogApp .sidebar-sub-link:hover{background:#ededed;color:#171717;border-color:#d3d3d3}
+    html[data-catalog-theme="light"] #catalogApp .sidebar-sub-link[aria-current="page"]{background:#fff4d6;color:#171717;border-color:#d9b442}
+    html[data-catalog-theme="light"] .hotspot{border-color:#171717;box-shadow:0 1px 4px #0008}
+    html[data-catalog-theme="light"] .tab{background:#f1f1f1;color:#282828;border-color:#d4d4d4}
+    html[data-catalog-theme="light"] .tab.active{background:#fff8e8;color:#171717;border-color:#d9b442}
+    html[data-catalog-theme="light"] .plan-panel,html[data-catalog-theme="light"] .detail-panel,html[data-catalog-theme="light"] .ref-dialog,html[data-catalog-theme="light"] dialog{background:#fff;color:#171717;border-color:#d4d4d4}
+    html[data-catalog-theme="light"] .toolbar,html[data-catalog-theme="light"] .parts-details{background:#fff;color:#171717}
+    html[data-catalog-theme="light"] .part-row,html[data-catalog-theme="light"] .bom-result{background:#f1f1f1;color:#202020}
+    html[data-catalog-theme="light"] .table th,html[data-catalog-theme="light"] .table td{border-color:#d5d5d5;color:#333}
+    html[data-catalog-theme="light"] input,html[data-catalog-theme="light"] select{background:#fff;color:#171717;border-color:#c8c8c8;color-scheme:light}
+    html[data-catalog-theme="light"] .btn:not(.primary){background:#f1f1f1;color:#171717;border-color:#d4d4d4}
+    html[data-catalog-theme="light"] .btn.primary{border-color:#171717;box-shadow:inset 0 0 0 1px #171717}
+    html[data-catalog-theme="light"] .catalog-session .catalog-icon-button{background:#f0f0f0;border-color:#d4d4d4}
+    html[data-catalog-theme="light"] .catalog-session .catalog-theme-button{color:#111216}
+    html[data-catalog-theme="light"] .catalog-access{background:transparent;color:#f4f5f7}
+    html[data-catalog-theme="light"] #catalogApp .equipment-directory{background:#fff;color:#171717;border-color:#d4d4d4}
+    html[data-catalog-theme="light"] #catalogApp .sidebar-toggle{background:#fff;border-color:#171717;color:#171717;box-shadow:0 2px 8px #0002}
+    html[data-catalog-theme="light"] #catalogApp .sidebar-toggle .ico{color:#171717}
     .canvas-shell.is-search-centered {
       height: min(71vh, 850px);
     }
@@ -48,9 +117,11 @@
   </style>
   <style>
     [hidden]{display:none!important}
-    .catalog-session{display:flex;align-items:center;gap:14px;margin-left:auto;color:var(--muted,#aeb4c2);font-size:.92rem}
-    .catalog-session strong{color:var(--text,#f4f5f7)}
+    .catalog-session{display:flex;align-items:center;gap:18px;margin-left:auto;color:var(--muted,#aeb4c2);font-size:.92rem}
     .catalog-session button{white-space:nowrap}
+    @media(max-width:760px){.brand-logo{width:97px;height:36px}}
+    @media(max-width:380px){.brand-logo{width:86px;height:32px}}
+    @media(max-width:760px){.catalog-session{gap:10px}.catalog-session-identity{flex-direction:column;gap:1px;font-size:.78rem}.catalog-session-tools{gap:6px}.catalog-session select{min-width:108px}.catalog-session .catalog-country-flag{width:20px;height:20px}}
     .catalog-access{width:100%;max-width:1050px;margin:0 auto;padding:52px 20px 36px;flex:1;display:flex;flex-direction:column;align-items:center;color:#f5f5f7;--muted:#a3a6b2}
     .catalog-intro{text-align:center;margin-bottom:30px}
     .catalog-intro h1{margin:0;font-size:clamp(27px,4vw,38px);line-height:1.15;letter-spacing:-.8px}
@@ -83,16 +154,139 @@
     .catalog-login-submit:hover:enabled{background:#ffc443;transform:translateY(-1px)}
     .catalog-login-submit:active:enabled{transform:translateY(0)}
     .catalog-login-submit:disabled,.catalog-session button:disabled{opacity:.65;cursor:wait}
-    @media(max-width:640px){.topbar{gap:12px;flex-wrap:wrap}.topbar .brand{min-width:0;flex:1}.catalog-session{width:100%;justify-content:space-between;margin:0;padding-top:10px;border-top:1px solid var(--line)}.catalog-session button{min-height:48px;padding:10px 15px}}
+    @media(max-width:640px){.topbar{gap:12px;flex-wrap:wrap}.topbar .brand{min-width:0;flex:1}.catalog-session{width:100%;justify-content:space-between;margin:0;padding-top:10px;border-top:1px solid var(--line)}.catalog-session .catalog-icon-button{width:36px;height:36px}.catalog-session select{height:36px}}
     @media(max-width:540px){.catalog-access{padding:37px 14px 25px}.catalog-intro{margin-bottom:23px}.catalog-access-card{padding:23px 18px;border-radius:18px}}
     @media(max-width:380px){.catalog-access{padding-inline:10px}.catalog-access-card{padding:20px 14px}.catalog-access-card h2{font-size:17px}}
     @media(prefers-reduced-motion:reduce){.catalog-intro-dot{animation:none}.catalog-login-submit,.catalog-input-wrap{transition:none}.catalog-login-submit:hover:enabled{transform:none}}
   </style>
   <link rel="icon" type="image/x-icon" href="IMG/favicon.ico">
-  <link rel="stylesheet" href="equipos/equipos.css?v=20261128-pedidos1">
+  <link rel="stylesheet" href="equipos/equipos.css?v=20261221-static-skeleton1">
+  <link rel="stylesheet" href="tema-estandar.css?v=20261219-theme-standard3-tooltips">
+  <style>
+    /* Navegación contextual del catálogo: conserva los colores y componentes existentes. */
+    #catalogApp{transition:grid-template-columns .16s ease}
+    #catalogApp.sidebar-collapsed{grid-template-columns:98px minmax(0,1fr)}
+    #catalogApp.sidebar-collapsed #tabs{display:none}
+    #catalogApp .sidebar{position:sticky;z-index:12;top:0;display:flex;flex-direction:column;align-items:stretch;min-width:0;min-height:0;height:auto;align-self:stretch;padding:0;overflow:visible;scrollbar-width:thin}
+    #catalogApp .sidebar-navigation{flex:1;min-height:0;max-height:calc(100vh - 76px);padding:14px 7px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+    #catalogApp .sidebar-toggle{position:absolute;z-index:22;top:0;right:-23px;transform:translateY(-50%);display:grid;place-items:center;align-self:auto;justify-content:center;flex:0 0 46px;width:46px;height:46px;min-height:46px;margin:0;padding:0;border:1px solid #383b47;border-radius:50%;background:#20222a;box-shadow:0 3px 10px #0005}
+    #catalogApp .sidebar-toggle .ico{font-size:18px;line-height:1}
+    html[data-catalog-theme="light"] #catalogApp .sidebar .sidebar-toggle,
+    html[data-catalog-theme="light"] #catalogApp .sidebar .sidebar-toggle:hover,
+    html[data-catalog-theme="light"] #catalogApp .sidebar .sidebar-toggle:focus,
+    html[data-catalog-theme="light"] #catalogApp .sidebar .sidebar-toggle:active{background:#fff;border-color:#171717;color:#171717;box-shadow:0 2px 8px #0002}
+    html[data-catalog-theme="light"] #catalogApp .sidebar .sidebar-toggle .ico{color:#171717}
+    #catalogApp .sidebar-toggle span:not(.ico){display:none}
+    #catalogApp .sidebar-nav-group.has-submenu{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 28px;align-items:center;gap:0;border:1px solid transparent;border-radius:9px;background:transparent;transition:background .14s ease,border-color .14s ease}
+    #catalogApp .sidebar-nav-group.has-submenu:hover{border-color:#4b3d20;background:#2b261b}
+    #catalogApp .sidebar-nav-group.has-submenu:hover>.side-link,#catalogApp .sidebar-nav-group.has-submenu:hover .sidebar-disclosure{color:var(--yellow)}
+    #catalogApp .sidebar-nav-group.has-submenu.route-active{border-color:#4b3d20;background:#2b261b}
+    #catalogApp .sidebar-nav-group:not(.has-submenu){display:block}
+    #catalogApp .sidebar-nav-group>.side-link{min-width:0;gap:6px;padding:11px 6px;border-color:transparent;border-radius:8px 0 0 8px;background:transparent;font-size:11px}
+    #catalogApp .sidebar-nav-group>.side-link.active{border-color:transparent;background:transparent;color:var(--yellow)}
+    #catalogApp .sidebar-disclosure{display:grid;place-items:center;width:28px;height:36px;padding:0;border:0;border-radius:0 8px 8px 0;background:transparent;color:#aeb1bb;cursor:pointer}
+    #catalogApp .sidebar-nav-group.has-submenu:hover .sidebar-disclosure{color:var(--yellow)}
+    #catalogApp .sidebar-nav-group.route-active .sidebar-disclosure,#catalogApp .sidebar-nav-group.submenu-open .sidebar-disclosure{color:var(--yellow)}
+    #catalogApp .sidebar-disclosure-icon{display:block;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;font-size:0;line-height:0;transform:rotate(45deg);transition:transform .16s ease}
+    #catalogApp .sidebar-disclosure[aria-expanded="true"] .sidebar-disclosure-icon{transform:rotate(225deg)}
+    #catalogApp .sidebar-context{grid-column:1/-1;display:grid;gap:3px;max-height:calc(100vh - 105px);overflow:auto;margin:3px 2px 8px;padding:5px 0 0;border-top:1px solid var(--line);background:#15171d;scrollbar-width:thin}
+    #catalogApp .sidebar-context[hidden]{display:none}
+    #catalogApp .sidebar-context-title{margin:0;padding:8px;color:var(--muted);font-size:10px;font-weight:700;line-height:1.35}
+    #catalogApp .sidebar-sub-link{display:flex;align-items:center;gap:7px;width:100%;min-width:0;padding:8px 9px;border:1px solid transparent;border-radius:8px;background:transparent;color:#c5c7cf;text-align:left;text-decoration:none;font:inherit;font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+    #catalogApp .sidebar-sub-link:hover{background:#22252e;border-color:#343743}
+    #catalogApp .sidebar-sub-link[aria-current="page"]{color:var(--yellow);background:#2b261b;border-color:#4b3d20}
+    #catalogApp.sidebar-collapsed .sidebar>.side-link:not(.sidebar-toggle){flex-direction:column;justify-content:center;gap:3px;min-height:66px;padding:8px 3px;text-align:center;font-size:10px;line-height:1.2}
+    #catalogApp.sidebar-collapsed .sidebar>.side-link:not(.sidebar-toggle) .ico{width:auto;font-size:22px;line-height:1.1}
+    #catalogApp.sidebar-collapsed .sidebar-nav-group.has-submenu{grid-template-columns:minmax(0,1fr)}
+    #catalogApp.sidebar-collapsed .sidebar-nav-group>.side-link:not(.sidebar-toggle){flex-direction:column;justify-content:center;gap:3px;min-height:66px;padding:8px 2px;text-align:center;font-size:10px;line-height:1.2}
+    #catalogApp.sidebar-collapsed .sidebar-nav-group>.side-link:not(.sidebar-toggle) .ico{width:auto;font-size:22px;line-height:1.1}
+    #catalogApp.sidebar-collapsed .sidebar-disclosure{display:none}
+    #catalogApp.sidebar-collapsed .sidebar-context:not([hidden]){display:grid;position:fixed;z-index:30;left:88px;top:120px;width:min(315px,calc(100vw - 108px));max-height:calc(100vh - 24px);margin:0;padding:12px;border:1px solid var(--line);border-radius:11px;background:#191b22;box-shadow:0 12px 32px #0008}
+    #catalogApp .sidebar-sub-link{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #catalogApp .sidebar-sub-link:hover{background:#22252e;border-color:#343743}
+    #catalogApp .sidebar-sub-link[aria-current="page"]{color:var(--yellow);background:#2b261b;border-color:#4b3d20}
+    @media(max-width:900px){#catalogApp,#catalogApp.sidebar-collapsed{grid-template-columns:1fr}#catalogApp .sidebar{position:relative;top:auto;height:auto;min-height:0;max-height:none;overflow:visible;flex-direction:row;flex-wrap:wrap;align-items:center;padding:6px 10px}#catalogApp .sidebar-navigation{display:contents;max-height:none;overflow:visible;padding:0}#catalogApp .sidebar-nav-group.has-submenu{flex:1 1 calc(25% - 42px);min-width:104px;grid-template-columns:minmax(0,1fr) 26px}.sidebar .sidebar-toggle{position:relative;top:auto;right:auto;transform:none;align-self:center;flex:0 0 36px;width:36px;height:36px;min-height:36px;margin:0 4px 0 0;padding:0;border-radius:50%}.sidebar-disclosure{flex:0 0 26px}#catalogApp.sidebar-collapsed .sidebar-disclosure{display:grid}.sidebar-context{flex:1 0 100%;width:100%;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));max-height:calc(100vh - 140px);margin:5px 0;padding-top:6px}.sidebar-context-title{grid-column:1/-1}#catalogApp.sidebar-collapsed .sidebar-nav-group>.side-link:not(.sidebar-toggle){flex-direction:row;justify-content:flex-start;gap:7px;min-height:0;padding:8px 6px;text-align:left;font-size:11px}#catalogApp.sidebar-collapsed .sidebar-nav-group>.side-link:not(.sidebar-toggle) .ico{width:auto;font-size:17px}#catalogApp.sidebar-collapsed .sidebar-context:not([hidden]){display:grid;position:static;max-height:calc(100vh - 140px);box-shadow:none;border:0;border-top:1px solid var(--line);border-radius:0;background:#15171d;padding-inline:0}}
+    @media(prefers-reduced-motion:reduce){#catalogApp{transition:none}}
+        /* Navegación: el padre es una sola fila; los hijos se resaltan por separado. */
+    html[data-catalog-theme] #catalogApp .sidebar .side-link:hover,
+    html[data-catalog-theme] #catalogApp .sidebar .side-link.active{background:#ffb51b;border-color:#171717;color:#171717}
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu,
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu:hover,
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu.route-active,
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu.submenu-open{background:transparent;border-color:transparent}
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu:has(>.side-link:hover),
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu:has(>.sidebar-disclosure:hover),
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu:has(>.side-link:focus-visible){background:transparent;border-color:transparent}
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu:has(>.side-link:hover)>.side-link,
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu:has(>.sidebar-disclosure:hover)>.side-link,
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu:has(>.side-link:focus-visible)>.side-link,
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu.route-active>.side-link,
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu.submenu-open>.side-link{background:#ffb51b;border:1px solid #171717;border-right:0;border-radius:8px 0 0 8px;color:#171717}
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu:has(>.side-link:hover)>.sidebar-disclosure,
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu:has(>.sidebar-disclosure:hover)>.sidebar-disclosure,
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu:has(>.side-link:focus-visible)>.sidebar-disclosure,
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu.route-active>.sidebar-disclosure,
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu.submenu-open>.sidebar-disclosure{background:#ffb51b;border:1px solid #171717;border-radius:0 8px 8px 0;color:#171717}
+    html[data-catalog-theme] #catalogApp.sidebar-collapsed .sidebar-nav-group.has-submenu:has(>.side-link:hover)>.side-link,
+    html[data-catalog-theme] #catalogApp.sidebar-collapsed .sidebar-nav-group.has-submenu:has(>.side-link:focus-visible)>.side-link,
+    html[data-catalog-theme] #catalogApp.sidebar-collapsed .sidebar-nav-group.has-submenu.route-active>.side-link,
+    html[data-catalog-theme] #catalogApp.sidebar-collapsed .sidebar-nav-group.has-submenu.submenu-open>.side-link{border-right:1px solid #171717;border-radius:8px}
+    html[data-catalog-theme] #catalogApp .sidebar-disclosure{border:1px solid transparent}
+    html[data-catalog-theme] #catalogApp .sidebar-context,
+    html[data-catalog-theme] #catalogApp.sidebar-collapsed .sidebar-context:not([hidden]){background:transparent;border:0;border-radius:0;box-shadow:none;padding:5px 0;margin-inline:0}
+    html[data-catalog-theme] #catalogApp .sidebar-context-title{padding-inline:8px}
+    html[data-catalog-theme] #catalogApp .sidebar-sub-link{background:transparent;color:var(--text);border-color:transparent}
+    html[data-catalog-theme] #catalogApp .sidebar-sub-link:hover,
+    html[data-catalog-theme] #catalogApp .sidebar-sub-link:focus-visible,
+    html[data-catalog-theme] #catalogApp .sidebar-sub-link[aria-current="page"]{background:#ffb51b;border-color:#171717;color:#171717}
+    @media(max-width:900px){html[data-catalog-theme] #catalogApp .sidebar-context{background:transparent;border:0;border-radius:0;box-shadow:none;padding:5px 0;margin-inline:0}}    /* Submenús legibles: encajar el flyout al texto y separarlo del botón padre. */
+    html[data-catalog-theme] #catalogApp.sidebar-collapsed .sidebar-context:not([hidden]){width:max-content;min-width:0;max-width:min(300px,calc(100vw - 152px));grid-template-columns:minmax(0,1fr)}
+    html[data-catalog-theme] #catalogApp .sidebar-context-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu{align-items:stretch;gap:0}
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu>.side-link,
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu>.sidebar-disclosure{align-self:stretch;min-height:36px}
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu>.sidebar-disclosure{height:auto;border-left:0}
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu:has(>.side-link:hover)>.sidebar-disclosure,
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu:has(>.sidebar-disclosure:hover)>.sidebar-disclosure,
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu:has(>.side-link:focus-visible)>.sidebar-disclosure,
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu.route-active>.sidebar-disclosure,
+    html[data-catalog-theme] #catalogApp .sidebar-nav-group.has-submenu.submenu-open>.sidebar-disclosure{border-left:0}
+    @media(max-width:900px){html[data-catalog-theme] #catalogApp .sidebar-context{width:100%;min-width:0;max-width:100%;grid-template-columns:minmax(0,1fr)}html[data-catalog-theme] #catalogApp .sidebar-sub-link{white-space:normal;overflow-wrap:anywhere}}    /* Panel translúcido para el submenú flotante del menú contraído. */
+    html[data-catalog-theme="dark"] #catalogApp.sidebar-collapsed .sidebar-context:not([hidden]){background:rgba(24,26,33,.88);border:1px solid rgba(255,255,255,.18);border-radius:12px;box-shadow:0 14px 36px rgba(0,0,0,.48);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);padding:10px}
+    html[data-catalog-theme="light"] #catalogApp.sidebar-collapsed .sidebar-context:not([hidden]){background:rgba(255,255,255,.9);border:1px solid rgba(23,23,23,.24);border-radius:12px;box-shadow:0 14px 36px rgba(0,0,0,.2);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);padding:10px}    #catalogApp .sidebar{border-bottom:1px solid var(--line);border-radius:0 0 12px 12px}    html[data-catalog-theme="dark"] .catalog-session .catalog-icon-button:hover,
+    html[data-catalog-theme="dark"] .catalog-session .catalog-icon-button:focus-visible{background:var(--surface2);border-color:var(--yellow);color:var(--text);box-shadow:none}
+    html[data-catalog-theme="light"] .catalog-session .catalog-icon-button:hover,
+    html[data-catalog-theme="light"] .catalog-session .catalog-icon-button:focus-visible{background:#ffb51b;border-color:#171717;color:#171717;box-shadow:inset 0 0 0 1px #171717}
+    html[data-catalog-theme="dark"] :is(#catalogApp,#catalogAccess) :is(button,.btn):not(.primary):not(.side-link):not(.sidebar-disclosure):not(.sidebar-toggle):not(:disabled):hover,
+    html[data-catalog-theme="dark"] :is(#catalogApp,#catalogAccess) :is(button,.btn):not(.primary):not(.side-link):not(.sidebar-disclosure):not(.sidebar-toggle):not(:disabled):focus-visible,
+    html[data-catalog-theme="dark"] .catalog-session :is(button,.btn):not(.primary):not(.side-link):not(.sidebar-disclosure):not(.sidebar-toggle):not(:disabled):hover,
+    html[data-catalog-theme="dark"] .catalog-session :is(button,.btn):not(.primary):not(.side-link):not(.sidebar-disclosure):not(.sidebar-toggle):not(:disabled):focus-visible,
+    html[data-catalog-theme="dark"] body>dialog :is(button,.btn):not(.primary):not(.side-link):not(.sidebar-disclosure):not(.sidebar-toggle):not(:disabled):hover,
+    html[data-catalog-theme="dark"] body>dialog :is(button,.btn):not(.primary):not(.side-link):not(.sidebar-disclosure):not(.sidebar-toggle):not(:disabled):focus-visible{background:var(--surface2);border-color:var(--yellow);color:var(--text);box-shadow:none}
+    html[data-catalog-theme="light"] :is(#catalogApp,#catalogAccess) :is(button,.btn):not(.primary):not(.side-link):not(.sidebar-disclosure):not(.sidebar-toggle):not(:disabled):hover,
+    html[data-catalog-theme="light"] :is(#catalogApp,#catalogAccess) :is(button,.btn):not(.primary):not(.side-link):not(.sidebar-disclosure):not(.sidebar-toggle):not(:disabled):focus-visible,
+    html[data-catalog-theme="light"] .catalog-session :is(button,.btn):not(.primary):not(.side-link):not(.sidebar-disclosure):not(.sidebar-toggle):not(:disabled):hover,
+    html[data-catalog-theme="light"] .catalog-session :is(button,.btn):not(.primary):not(.side-link):not(.sidebar-disclosure):not(.sidebar-toggle):not(:disabled):focus-visible,
+    html[data-catalog-theme="light"] body>dialog :is(button,.btn):not(.primary):not(.side-link):not(.sidebar-disclosure):not(.sidebar-toggle):not(:disabled):hover,
+    html[data-catalog-theme="light"] body>dialog :is(button,.btn):not(.primary):not(.side-link):not(.sidebar-disclosure):not(.sidebar-toggle):not(:disabled):focus-visible{background:#ffb51b;border-color:#171717;color:#171717;box-shadow:inset 0 0 0 1px #171717}
+    @media(min-width:901px){
+      #catalogApp.app-shell{height:calc(100vh - 76px);min-height:0;overflow:visible}
+      #catalogApp>.wrap{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable}
+      #catalogApp>.wrap>.equipment-directory:not([hidden]){min-height:0;max-height:calc(100vh - 132px);overflow:auto;overscroll-behavior:contain}
+      #catalogApp>#partsView:not([hidden]){min-height:0;max-height:calc(100vh - 132px)}
+      #catalogApp.sidebar-collapsed>.wrap{padding-top:8px}
+      html[data-catalog-sidebar="collapsed"] .catalog-boot-surface{padding-top:8px}
+    }</style>
 </head>
 <body>
-  <header class="topbar"><div class="brand"><img class="brand-mark" src="IMG/logo-header.png" alt="Smart Fit"><div class="brand-copy"><div class="brand-heading"><p class="brand-title">CATÁLOGO DE REPUESTOS</p></div><p class="brand-subtitle">Gestión de equipos y sedes</p></div></div><div id="catalogSession" class="catalog-session" hidden><span>Sesión: <strong id="catalogUserName"></strong></span><button id="catalogLogout" class="btn" type="button">Cerrar sesión</button></div></header>
+  <header class="topbar"><div class="brand"><span class="brand-logo"><img class="brand-mark" src="IMG/logo-header.png" alt="Smart Fit"><img class="brand-mark-light-smart" src="IMG/logo-header.png" alt="" aria-hidden="true"><img class="brand-mark-light-fit" src="IMG/logo-header.png" alt="" aria-hidden="true"></span><div class="brand-copy"><div class="brand-heading"><p class="brand-title">CATÁLOGO DE REPUESTOS</p></div><p class="brand-subtitle">Gestión de equipos y sedes</p></div></div><div class="catalog-boot-session" id="catalogBootSession" aria-hidden="true"><span class="catalog-boot-session-identity"><i></i><b></b></span><span class="catalog-boot-session-tools"><i class="session-flag"></i><i class="session-language"></i><i class="session-action"></i><i class="session-action"></i></span></div><div id="catalogSession" class="catalog-session" hidden><span class="catalog-session-identity"><span class="catalog-role" id="catalogRoleName"></span><strong id="catalogUserName"></strong></span><div class="catalog-session-tools"><img class="catalog-country-flag" data-language-flag alt="" title="País detectado por la red"><select id="catalogLanguage" aria-label="Idioma" title="Idioma"><option value="auto">Automático</option><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option><option value="fr">Français</option></select><button id="catalogThemeToggle" class="catalog-icon-button catalog-theme-button" type="button" aria-label="Cambiar a tema claro" title="Cambiar a tema claro"><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.4A9.3 9.3 0 0 1 9.6 3.5 9.5 9.5 0 1 0 20.5 14.4Z"/></svg></button><button id="catalogLogout" class="catalog-icon-button catalog-logout" type="button" aria-label="Cerrar sesión" title="Cerrar sesión"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H4v18h6m4-14 5 5-5 5m5-5H8"/></svg></button></div></div></header>
+  <main id="catalogBootLoading" class="catalog-boot-loading" role="status" aria-label="Cargando catálogo">
+    <nav class="catalog-boot-sidebar" aria-hidden="true"><i></i><i></i><i></i><i></i></nav>
+    <section class="catalog-boot-surface" id="catalogBootSurface" aria-hidden="true">
+      <header class="catalog-boot-header"><div><i></i><b></b></div><div class="catalog-boot-tools"><i></i><i></i><i></i></div></header>
+      <div id="catalogBootContent"><div class="catalog-skeleton-grid is-visible catalog-inventory-skeleton"><div class="catalog-skeleton-card"><i></i><span></span><b></b></div><div class="catalog-skeleton-card"><i></i><span></span><b></b></div><div class="catalog-skeleton-card"><i></i><span></span><b></b></div><div class="catalog-skeleton-card"><i></i><span></span><b></b></div></div></div>
+    </section>
+  </main>
   <main id="catalogAccess" class="catalog-access" hidden>
     <section class="catalog-intro" aria-label="Portal de acceso">
       <h1><span class="catalog-intro-dot" aria-hidden="true"></span>PORTAL <span class="catalog-intro-accent">DE</span> ACCESO</h1>
@@ -123,7 +317,7 @@
     </section>
   </main>
   <div class="app-shell" id="catalogApp" hidden>
-    <nav class="sidebar" aria-label="Navegación del catálogo"><button class="side-link" type="button"><span class="ico">▥</span><span>Resumen</span></button><a class="side-link" id="equipmentNav" href="#equipos"><span class="ico" aria-hidden="true">♟</span><span>Equipos</span></a><a class="side-link" id="inventoryNav" href="#inventario"><span class="ico" aria-hidden="true">▤</span><span>Inventario</span></a><a class="side-link" id="partsNav" href="#pedidos"><span class="ico" aria-hidden="true">⚙</span><span>Pedidos</span></a></nav>
+    <nav class="sidebar" aria-label="Navegación del catálogo"><button class="side-link sidebar-toggle" id="sidebarToggle" type="button" aria-expanded="true" aria-label="Contraer menú" title="Contraer menú"><span class="ico" aria-hidden="true">‹</span><span>Contraer menú</span></button><div class="sidebar-navigation" id="sidebarNavigation"><div class="sidebar-nav-group" id="summaryNavGroup"><a class="side-link" id="summaryNav" href="#resumen"><span class="ico">▥</span><span>Resumen</span></a></div><div class="sidebar-nav-group has-submenu" id="equipmentNavGroup"><a class="side-link" id="equipmentNav" href="#equipos"><span class="ico" aria-hidden="true">♟</span><span>Equipos</span></a><button class="sidebar-disclosure" id="equipmentDisclosure" type="button" aria-label="Mostrar submenú de Equipos" aria-expanded="false" aria-controls="sidebarContext" title="Mostrar submenú de Equipos"><span class="sidebar-disclosure-icon" aria-hidden="true">⌄</span></button><div class="sidebar-context" id="sidebarContext" aria-label="Navegación de equipos" hidden></div></div><div class="sidebar-nav-group has-submenu" id="inventoryNavGroup"><a class="side-link" id="inventoryNav" href="#inventario"><span class="ico" aria-hidden="true">▤</span><span>Inventario</span></a><button class="sidebar-disclosure" id="inventoryDisclosure" type="button" aria-label="Mostrar submenú de Inventario" aria-expanded="false" aria-controls="sidebarContext" title="Mostrar submenú de Inventario"><span class="sidebar-disclosure-icon" aria-hidden="true">⌄</span></button></div><div class="sidebar-nav-group has-submenu" id="partsNavGroup"><a class="side-link" id="partsNav" href="#pedidos"><span class="ico" aria-hidden="true">⚙</span><span>Pedidos</span></a><button class="sidebar-disclosure" id="partsDisclosure" type="button" aria-label="Mostrar submenú de Pedidos" aria-expanded="false" aria-controls="sidebarContext" title="Mostrar submenú de Pedidos"><span class="sidebar-disclosure-icon" aria-hidden="true">⌄</span></button></div></div></nav>
     <main class="wrap">
       <section class="equipment-directory" id="equipmentDirectory" aria-labelledby="equipmentTitle" hidden>
         <header class="equipment-header">
@@ -157,8 +351,8 @@
             <label class="sr-only" for="inventoryListBrand">Filtrar inventario por marca</label>
             <select id="inventoryListBrand"><option value="">Todas las marcas</option></select>
             <label class="sr-only" for="inventoryListSearch">Buscar en inventario por marca, equipo, modelo, nombre técnico, descripción o referencia</label>
-            <input id="inventoryListSearch" type="search" placeholder="Buscar marca, modelo o repuesto." autocomplete="off" aria-controls="inventoryList">
-            <button class="btn primary" id="inventoryAdd" type="button">+ Crear repuesto</button>
+            <input id="inventoryListSearch" type="search" placeholder="Buscar marca, modelo o repuesto…" autocomplete="off" aria-controls="inventoryList">
+            <button class="btn primary" id="inventoryAdd" type="button">＋ Crear repuesto</button>
             <button class="btn equipment-back" id="inventoryBack" type="button" hidden>← Volver a marcas</button>
           </div>
         </header>
@@ -183,7 +377,7 @@
           <label for="ordersState">Estado<select id="ordersState" aria-controls="ordersList"><option value="">Todos los estados</option><option value="pendiente">Pendiente</option><option value="ejecutado">Ejecutado</option></select></label>
           <button class="btn" type="reset">Limpiar filtros</button>
         </form>
-        <p id="ordersScope" class="orders-count" role="status">Verificando acceso a Pedidos.</p>
+        <p id="ordersScope" class="orders-count" role="status">Verificando acceso a Pedidos…</p>
         <p class="orders-count">0 pedidos</p>
         <div class="orders-table-wrap" role="region" aria-label="Listado de pedidos" tabindex="0">
           <table class="orders-table" id="ordersList">
@@ -196,10 +390,6 @@
       <section id="partsView" aria-label="Despiece del equipo" hidden>
       <div class="catalog-nav-row">
         <nav class="tabs" id="tabs" aria-label="Conjuntos del equipo"></nav>
-        <div class="plan-navigation-actions">
-          <span id="planModel" class="view-model"></span>
-          <a id="planBack" class="equipment-back" href="#equipos">← Volver a equipos</a>
-        </div>
       </div>
       <div id="planLoad" class="empty" role="status" hidden>
         <span id="planLoadMessage"></span>
@@ -207,18 +397,19 @@
       </div>
       <section class="workspace" id="planWorkspace" hidden>
         <div class="plan-panel">
-          <div class="toolbar"><div><h2 id="viewTitle"></h2><small class="equipment-original-name" id="viewTitleEnglish" lang="en" hidden></small></div><div class="actions marker-actions"><label class="marker-search"><span class="sr-only">Buscar piezas por ítem, nombre técnico, referencia o SAP en todos los planos</span><input id="markerSearch" type="search" placeholder="Buscar ítem, nombre técnico, referencia o SAP." autocomplete="off"></label><button class="btn primary" id="openBomPlacement" type="button">+ Agregar marcadores</button><button class="equipment-back" id="backToPlanResults" type="button" hidden>← Volver a coincidencias</button></div></div>
-          <div class="canvas-shell" id="canvasShell"><div class="zoom-controls-dock"><div class="zoom-controls" aria-label="Controles de acercamiento"><button class="btn" id="zoomIn" type="button" aria-label="Acercar plano">+</button><button class="btn" id="zoomOut" type="button" aria-label="Alejar plano">-</button><button class="btn zoom-reset" id="zoomReset" type="button" aria-label="Restablecer vista del plano" title="Centrar plano"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div></div><div class="canvas" id="canvas"><img id="planImage" decoding="async" alt="Plano original del conjunto"><div class="plan-badge">Pieza seleccionada</div><div id="hotspots"></div></div></div>
+          <div class="toolbar plan-toolbar"><div class="plan-heading"><div class="plan-heading-line"><span id="viewModelName" class="view-model"></span><span class="view-heading-separator" aria-hidden="true">-</span><div class="view-title-stack"><h2 id="viewTitle" tabindex="-1"></h2><small class="equipment-original-name" id="viewTitleEnglish" lang="en" hidden></small></div></div></div><div class="actions marker-actions"><label class="marker-search"><span class="sr-only">Buscar piezas por ítem, nombre técnico, referencia o SAP en todos los planos</span><input id="markerSearch" type="search" placeholder="Buscar ítem, nombre técnico, referencia o SAP…" autocomplete="off"></label><button class="btn equipment-back" id="backToPlanResults" type="button" hidden>← Coincidencias</button><button class="btn references-open-button" id="openReferencesDialog" type="button" aria-haspopup="dialog" aria-controls="referencesDialog">Referencias</button><button class="btn primary" id="openBomPlacement" type="button">+ Marcadores</button></div></div>
+          <div class="canvas-shell" id="canvasShell"><div class="zoom-controls-dock"><div class="zoom-controls" aria-label="Controles de acercamiento"><button class="btn" id="zoomIn" type="button" aria-label="Acercar plano">+</button><button class="btn" id="zoomOut" type="button" aria-label="Alejar plano">−</button><button class="btn zoom-reset" id="zoomReset" type="button" aria-label="Restablecer vista del plano" title="Centrar plano"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div></div><div class="canvas" id="canvas"><img id="planImage" decoding="async" alt="Plano original del conjunto"><div class="plan-badge">Pieza seleccionada</div><div id="hotspots"></div></div></div>
           <section class="plan-search-results" id="planSearchResults" aria-labelledby="planSearchTitle" hidden>
             <h3 id="planSearchTitle" tabindex="-1">Coincidencias en los planos</h3>
             <p id="planSearchStatus" role="status"></p>
             <div id="planSearchList" class="plan-search-list"></div>
           </section>
           <div class="canvas-foot"><span id="hint">Selecciona un marcador para consultar su información.</span><span id="planDrawing">Despiece original · MTM3839-00</span></div>
-          <div class="placement-help" id="placementHelp" hidden><span id="placementMessage">Arrastra los marcadores amarillos hasta su posición en el plano; al guardar quedarán bloqueados.</span><div class="actions"><button class="btn" id="cancelMarkerDrafts" type="button">Cancelar</button><button class="btn primary" id="saveMarkerDrafts" type="button">Guardar posiciones</button></div></div><details class="parts-details" id="referencesPanel"><summary>Referencias de esta vista <span class="count" id="resultCount"></span></summary><div class="parts-tools"><button class="btn" id="addReference" type="button">+ Agregar referencia</button></div><div class="parts" id="parts"></div></details>
+          <div class="placement-help" id="placementHelp" hidden><span id="placementMessage">Arrastra los marcadores amarillos hasta su posición en el plano; al guardar quedarán bloqueados.</span><div class="actions"><button class="btn" id="cancelMarkerDrafts" type="button">Cancelar</button><button class="btn primary" id="saveMarkerDrafts" type="button">Guardar posiciones</button></div></div>
         </div>
         <aside class="detail-panel"><div class="detail" id="detail"></div></aside>
       </section>
+      <dialog class="ref-dialog references-dialog" id="referencesDialog" aria-labelledby="referencesDialogTitle"><header class="references-dialog-header"><div><h2 id="referencesDialogTitle">Referencias de esta vista</h2><p><span id="resultCount"></span></p></div><button class="references-dialog-close" id="closeReferencesDialog" type="button" aria-label="Cerrar referencias">×</button></header><label class="references-search-label">Buscar por ítem, referencia, SAP o descripción<input id="referenceSearch" type="search" placeholder="Ej.: B52, SAP o descripción" autocomplete="off"></label><div class="parts-tools"><button class="btn" id="addReference" type="button">＋ Agregar referencia</button></div><div class="parts" id="parts" role="region" aria-label="Referencias del plano"></div></dialog>
       <p class="footer">Las referencias y los marcadores se comparten entre la web y la aplicación al iniciar sesión.</p>
       </section>
     </main>
@@ -229,10 +420,10 @@
   <script src="catalogo-assets/manuales/datos.js?v=20261129-matrix1"></script>
   <script src="equipos/catalogo-datos.js?v=20261127-perf2"></script>
   <script src="equipos/nombres.js?v=20261129-matrix1"></script>
-  <script src="equipos/sincronizacion.js?v=20261201-bodega1"></script>
+  <script src="equipos/sincronizacion.js?v=20261216-conflict-log1"></script>
   <script src="equipos/catalogo-nombres.js?v=20261127-marca1"></script>
   <script src="equipos/catalogo-locales.js?v=aviso-flotante-1"></script>
-  <script src="equipos/carga.js?v=20261201-bodega1"></script>
+      <script src="equipos/carga.js?v=20261221-static-skeleton1"></script>
   <dialog class="ref-dialog" id="inventoryDialog" aria-labelledby="inventoryDialogTitle">
     <form id="inventoryForm">
       <h2 id="inventoryDialogTitle">Agregar a inventario</h2>
@@ -295,7 +486,7 @@
       </div>
     </form>
   </dialog>
-  <script src="equipos/fotos-mantencion.js?v=20261202-led-console1"></script>
+  <script src="equipos/fotos-mantencion.js?v=20261129-matrix1"></script>
   <script src="supabase-auth.js?v=20261129-session-idb1"></script>
   <script id="catalogAuthController">
     (() => {
@@ -308,6 +499,11 @@
       const $ = (id) => document.getElementById(id);
       const accessView = $("catalogAccess");
       const appView = $("catalogApp");
+      const bootView = $("catalogBootLoading");
+      const bootSession = $("catalogBootSession");
+      const bootSurface = $("catalogBootSurface");
+      const bootHeader = bootSurface.querySelector(".catalog-boot-header");
+      const bootContent = $("catalogBootContent");
       const sessionView = $("catalogSession");
       const form = $("catalogLoginForm");
       const submit = $("catalogLoginSubmit");
@@ -315,6 +511,66 @@
       let renewal;
       let restoreTimer;
       let equipmentControllerLoad;
+      let regionDetectionLoad;
+
+      const THEME_KEY = "smartfit.catalog.theme";
+      const LANGUAGE_KEY = "smartfit.catalog.language";
+      const themeButton = $("catalogThemeToggle");
+      const languageSelect = $("catalogLanguage");
+      const countryLanguage = {BR:"pt",FR:"fr",MA:"fr",US:"en",GB:"en",CA:"en",AU:"en",NZ:"en"};
+      function languageForCountry(country) {
+        if (countryLanguage[country]) return countryLanguage[country];
+        return "es";
+      }
+      function applyCatalogLanguage(preference) {
+        const language = preference === "auto" ? languageForCountry(window.SoftWorldRegion?.country || "") : preference;
+        document.documentElement.lang = language;
+        languageSelect.value = preference;
+      }
+      function ensureRegionDetection() {
+        if (!regionDetectionLoad) {
+          regionDetectionLoad = new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "Menu_Lateral_SoftWorld/region.js";
+            script.onload = resolve;
+            script.onerror = () => { regionDetectionLoad = null; reject(new Error("No se pudo cargar la detección de país.")); };
+            document.body.appendChild(script);
+          });
+        }
+        return regionDetectionLoad;
+      }
+      function setCatalogTheme(theme, persist = true) {
+        const next = theme === "light" ? "light" : "dark";
+        document.documentElement.dataset.catalogTheme = next;
+        themeButton.dataset.theme = next;
+        const label = next === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro";
+        themeButton.setAttribute("aria-label", label);
+        themeButton.title = label;
+        if (persist) {
+          savedTheme = next;
+          try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
+        }
+      }
+      let savedTheme = "dark";
+      let savedLanguage = "auto";
+      try {
+        savedTheme = localStorage.getItem(THEME_KEY) || "dark";
+        savedLanguage = localStorage.getItem(LANGUAGE_KEY) || "auto";
+      } catch (_) {}
+      setCatalogTheme(savedTheme, false);
+      if (!["auto", "es", "en", "pt", "fr"].includes(savedLanguage)) savedLanguage = "auto";
+      applyCatalogLanguage(savedLanguage);
+      themeButton.addEventListener("click", () => setCatalogTheme(document.documentElement.dataset.catalogTheme === "dark" ? "light" : "dark"));
+      languageSelect.addEventListener("change", () => {
+        savedLanguage = languageSelect.value;
+        try { localStorage.setItem(LANGUAGE_KEY, savedLanguage); } catch (_) {}
+        applyCatalogLanguage(savedLanguage);
+      });
+      window.addEventListener("softworld:countrychange", () => {
+        const flag = document.querySelector("[data-language-flag]");
+        if (flag) flag.alt = window.SoftWorldRegion?.country ? `País detectado: ${window.SoftWorldRegion.country}` : "País no disponible";
+        if (savedLanguage === "auto") applyCatalogLanguage("auto");
+      });
 
       function ensureEquipmentController() {
         if (!equipmentControllerLoad) {
@@ -351,6 +607,8 @@
         return cleared;
       }
       function displayCatalog(profile) {
+        setCatalogTheme(savedTheme);
+        void ensureRegionDetection().catch(() => {});
         window.CatalogSync.connect({
           url: SUPABASE_URL,
           key: API_KEY,
@@ -367,18 +625,45 @@
             }
           },
         });
+        $("catalogRoleName").textContent = ({administrador:"Administrador",supervisor:"Supervisor",bodega:"Bodega"})[String(profile.role || "").toLowerCase()] || "Usuario";
         $("catalogUserName").textContent = profile.name || profile.username || "Usuario";
+        bootSession.hidden = true;
         accessView.hidden = true;
+        bootView.hidden = true;
         appView.hidden = false;
         sessionView.hidden = false;
         window.dispatchEvent(new Event("catalog-session-ready"));
       }
       function displayLogin(message = "") {
+        setCatalogTheme("dark", false);
         window.CatalogSync.disconnect();
+        bootSession.hidden = true;
+        bootView.hidden = true;
         accessView.hidden = false;
         appView.hidden = true;
         sessionView.hidden = true;
         setError(message);
+      }
+      function configureBootSkeleton() {
+        const hash = location.hash.toLowerCase();
+        const route = /^#equipos\/[^/]+\/[^/]+$/.test(hash) || hash.startsWith("#repuestos/") ? "plan"
+          : hash === "#inventario" ? "inventory"
+          : hash === "#pedidos" || hash === "#repuestos" ? "orders" : "directory";
+        document.documentElement.dataset.catalogBootRoute = route;
+        if (route === "plan") {
+          bootHeader.hidden = true;
+          bootContent.innerHTML = window.catalogPlanSkeletonMarkup({ includeNavigation: true });
+          return;
+        }
+        bootHeader.hidden = false;
+        if (route === "orders") {
+          bootContent.innerHTML = '<div class="catalog-boot-orders"><div class="catalog-boot-order-filters">' +
+            '<span class="catalog-boot-order-filter"><i></i><i></i></span>'.repeat(5) +
+            '</div><div class="catalog-boot-order-table">' + '<i></i>'.repeat(7) + '</div></div>';
+          return;
+        }
+        bootContent.innerHTML = window.catalogSkeletonMarkup(12);
+        bootContent.querySelector(".catalog-skeleton-grid")?.classList.add("catalog-inventory-skeleton");
       }
       async function fetchJson(url, options = {}, timeoutMs = 10000) {
         const controller = new AbortController();
@@ -482,7 +767,7 @@
           return;
         }
         submit.disabled = true;
-        submit.textContent = "Validando acceso.";
+        submit.textContent = "Validando acceso…";
         try {
           const signedInUser = await window.SmartFitSupabaseAuth.login(username, password);
           if (!signedInUser?.active) throw new Error('Tu cuenta no tiene acceso activo al catálogo.');
@@ -561,9 +846,10 @@
       window.addEventListener("storage", event => {
         if (event.key === AUTH_KEY && !event.newValue) checkSignOut();
       });
+      configureBootSkeleton();
       restoreSession();
     })();
   </script>
+  <script src="equipos/tooltip.js?v=20261219-2"></script>
 </body>
 </html>
-

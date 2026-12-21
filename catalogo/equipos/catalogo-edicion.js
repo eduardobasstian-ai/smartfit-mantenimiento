@@ -5,6 +5,7 @@ window.createCatalogPlanEditor = options => {
     <div class="plan-context-menu" role="menu" aria-label="Editar plano" hidden>
       <button type="button" role="menuitem" data-action="reference">Editar referencia</button>
       <button type="button" role="menuitem" data-action="move">Mover marcador</button>
+      <button type="button" role="menuitem" data-action="delete">Quitar marcador y dejar pendiente</button>
       <button type="button" role="menuitem" data-action="all">Editar referencias de esta vista</button>
     </div>
     <dialog class="plan-edit-dialog" aria-labelledby="planEditTitle">
@@ -46,7 +47,9 @@ window.createCatalogPlanEditor = options => {
   const editorActions = document.createElement("div");
   editorActions.className = "catalog-editor-actions";
   editorActions.append(batchButton, conflictExportButton);
-  parts.before(editorActions);
+  const referenceActions = parts.closest(".references-dialog")?.querySelector(".parts-tools");
+  if (referenceActions) referenceActions.append(editorActions);
+  else parts.before(editorActions);
   conflictExportButton.onclick = () => {
     const count = sync.downloadConflictLog();
     if (!count) options.onLogNotice?.("Todavía no hay conflictos registrados en este navegador o ejecutable.");
@@ -58,7 +61,7 @@ window.createCatalogPlanEditor = options => {
       action, items,
     };
   }
-
+  let target;
   let drafts = [];
   let editingRows = [];
   let move;
@@ -93,7 +96,9 @@ window.createCatalogPlanEditor = options => {
     target = { marker, reference: reference || (marker ? (partForCallout?.(marker) || partFor(marker.item)) : null) };
     returnFocus = event.target.closest("button") || batchButton;
     const moveButton = menu.querySelector('[data-action="move"]');
+    const deleteButton = menu.querySelector('[data-action="delete"]');
     moveButton.disabled = !marker;
+    deleteButton.disabled = !marker;
     moveButton.textContent = marker && selected.has(marker.key) && selected.size > 1
       ? `Mover ${selected.size} marcadores` : "Mover marcador";
     menu.hidden = false;
@@ -130,6 +135,7 @@ window.createCatalogPlanEditor = options => {
       openReferences(rows);
     }
     if (action === "move") startMove(target.marker);
+    if (action === "delete") removeMarker(target.marker);
   };
   document.addEventListener("pointerdown", event => {
     if (!menu.hidden && !menu.contains(event.target)) hideMenu();
@@ -205,6 +211,7 @@ window.createCatalogPlanEditor = options => {
     saving = true;
     save.disabled = true;
     status.textContent = "Guardando cambios…";
+    const attemptedParts = [];
     try {
       const changes = [];
       for (const draft of drafts) {
@@ -213,7 +220,10 @@ window.createCatalogPlanEditor = options => {
           throw new Error("Revisa los ítems y las cantidades de las referencias editadas.");
         }
         const identityKey = draft.identityKey;
-        if (JSON.stringify(draft.part) !== draft.before) {
+        const partChanged = JSON.stringify(draft.part) !== draft.before;
+        const nameChanged = draft.name !== draft.previousName;
+        if (partChanged || nameChanged) attemptedParts.push(draft.part);
+        if (partChanged) {
           const payload = new TextEncoder().encode(JSON.stringify([getView().id, draft.original]));
           const digest = await crypto.subtle.digest("SHA-256", payload);
           const key = "ref:" + [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
@@ -223,7 +233,7 @@ window.createCatalogPlanEditor = options => {
               part: { ...draft.part, _catalogIdentityKey: identityKey } },
           });
         }
-        if (draft.name !== draft.previousName) {
+        if (nameChanged) {
           const sharedKey = options.nameKey?.(draft.part);
           const key = sharedKey || identityKey;
           changes.push({ tipo: "nombre", clave: key, valor: draft.name.trim(), global: Boolean(sharedKey),
@@ -238,13 +248,15 @@ window.createCatalogPlanEditor = options => {
           if (previous && JSON.stringify(previous.valor) !== JSON.stringify(change.valor)) throw new Error("La misma referencia tiene dos nombres distintos en el lote. Asigna un único nombre al repuesto.");
           unique.set(id,change);
         }
-        await sync.edit([...unique.values()], conflictContext("editar-referencias", [...unique.values()].map(change => change.valor?.part).filter(Boolean)));
+        await sync.edit([...unique.values()], conflictContext("editar-referencias", attemptedParts));
       }
       dialog.close();
       await refresh();
     } catch (error) {
       status.textContent = error.message || "No se pudieron guardar los cambios.";
-      if (error.code === "40001") options.onConflict();
+      if (error.code === "40001") {
+        options.onConflict();
+      }
     } finally {
       saving = false;
       save.disabled = false;
@@ -284,6 +296,33 @@ window.createCatalogPlanEditor = options => {
     toolbar.hidden = false;
     toolbar.querySelector("span").textContent = "Arrastra los marcadores seleccionados y guarda sus posiciones.";
     paintSelection();
+  }
+  async function removeMarker(marker) {
+    if (!marker || !isAvailable() || saving) return;
+    const view = getView();
+    if (!confirm(`¿Quitar el marcador ${marker.label || marker.item} de esta vista? La referencia quedará pendiente en el listado y podrás volver a ubicarla.`)) return;
+    saving = true;
+    const deleteButton = menu.querySelector('[data-action="delete"]');
+    deleteButton.disabled = true;
+    try {
+      const current = expected(getRows(), "marcador", marker.key);
+      const part = partForCallout?.(marker) || partFor(marker.item) || { item: marker.item };
+      await sync.edit([{
+        tipo: "marcador",
+        clave: marker.key,
+        expected: current,
+        valor: { viewId: view.id, callout: structuredClone(marker), part, deleted: true },
+      }], conflictContext("quitar-marcador", [part]));
+      selected.delete(marker.key);
+      await refresh();
+      options.onLogNotice?.(`Marcador ${marker.label || marker.item} quitado. La referencia quedó pendiente para volver a ubicarla.`);
+    } catch (error) {
+      options.onLogNotice?.(error.message || "No se pudo quitar el marcador. Tus cambios siguen sin confirmarse.");
+      if (error.code === "40001") options.onConflict();
+    } finally {
+      saving = false;
+      deleteButton.disabled = false;
+    }
   }
   marks.addEventListener("pointerdown", event => {
     const button = event.target.closest(".hotspot");
@@ -334,6 +373,7 @@ window.createCatalogPlanEditor = options => {
     }
     saving = true;
     toolbar.querySelectorAll("button").forEach(button => { button.disabled = true; });
+    const attemptedParts = [];
     try {
       const changes = getView().callouts.filter(marker => {
         const before = move.originals.get(marker.key);
@@ -343,14 +383,17 @@ window.createCatalogPlanEditor = options => {
         valor: { viewId: move.viewId, callout: { ...marker },
           part: partForCallout?.(marker) || partFor(marker.item) || { item: marker.item } },
       }));
-      if (changes.length) await sync.edit(changes, conflictContext("mover-marcadores", changes.map(change => change.valor?.part).filter(Boolean)));
+      attemptedParts.push(...changes.map(change => change.valor.part).filter(Boolean));
+      if (changes.length) await sync.edit(changes, conflictContext("mover-marcadores", attemptedParts));
       move = null;
       selected.clear();
       toolbar.hidden = true;
       await refresh();
     } catch (error) {
       toolbar.querySelector("span").textContent = error.message;
-      if (error.code === "40001") options.onConflict();
+      if (error.code === "40001") {
+        options.onConflict();
+      }
     } finally {
       saving = false;
       toolbar.querySelectorAll("button").forEach(button => { button.disabled = false; });
@@ -372,6 +415,9 @@ window.createCatalogPlanEditor = options => {
     get busy() { return dialog.open || Boolean(move) || saving; },
     get moving() { return Boolean(move); },
     paint: paintSelection,
-    setPermissions() { batchButton.hidden = !sync.canWrite; conflictExportButton.hidden = sync.role !== "administrador"; },
+    setPermissions() {
+      batchButton.hidden = !sync.canWrite;
+      conflictExportButton.hidden = sync.role !== "administrador";
+    },
   };
 };

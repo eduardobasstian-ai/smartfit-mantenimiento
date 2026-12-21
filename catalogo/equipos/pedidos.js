@@ -19,14 +19,18 @@ window.createCatalogOrders = () => {
     controls.forEach(control => { control.disabled = true; });
     exports.forEach(button => { button.disabled = true; });
     $('ordersScope').textContent = 'Verificando acceso a Pedidos…';
+    $('ordersScope').removeAttribute('aria-busy');
   }
   async function refresh() {
     if ((context && Date.now()-loadedAt < 60000) || loading) return loading;
     if (context) clear();
     const current = revision;
+    const skeletonStarted = window.catalogShowSkeleton($('ordersScope'), 'Verificando acceso a Pedidos…', 1);
     loading = (async () => {
       try {
         const result = await window.CatalogSync.readOrdersContext();
+        if (current !== revision) return;
+        await window.catalogWaitForSkeleton(skeletonStarted);
         if (current !== revision) return;
         context = result;
         loadedAt = Date.now();
@@ -38,7 +42,10 @@ window.createCatalogOrders = () => {
           : result.role === 'bodega' ? 'Bodega · Pedidos de todas las sedes y técnicos.'
           : 'Administrador · Pedidos de todas las sedes y técnicos.';
       } catch (_) {
-        if (current === revision) $('ordersScope').textContent = 'No se pudo verificar el acceso a Pedidos. Vuelve a entrar a esta sección para reintentar.';
+        if (current === revision) {
+          $('ordersScope').textContent = 'No se pudo verificar el acceso a Pedidos. Vuelve a entrar a esta sección para reintentar.';
+          $('ordersScope').removeAttribute('aria-busy');
+        }
       } finally { if (current === revision) loading = null; }
     })();
     return loading;

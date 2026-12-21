@@ -15,8 +15,8 @@
 ## Pedidos y perfiles
 
 - Los filtros usan únicamente `catalogo_pedidos_contexto`, que verifica la identidad y las asignaciones en el servidor. No enviar roles ni listas de sedes del navegador como autorización.
-- Supervisor: sedes con asignación de Supervisor y técnicos activos asignados a esas sedes. Administrador: todas las sedes y técnicos activos. Bodega: perfil propio con consulta global de Pedidos y lectura de sedes/equipos; se conserva la concesión específica de `repuestos.accesos_pedidos` para cuentas antiguas.
-- Bodega no hereda edición, exportación ni acceso a datos de mantenimiento u otros módulos. No asignarle sedes ni incluirlo en roles de asignación. No crear concesiones antiguas automáticamente.
+- Supervisor: sedes con asignación de Supervisor y técnicos activos asignados a esas sedes. Administrador: todas las sedes y técnicos activos. Bodega: mismas acciones de Catálogo y Pedidos que Supervisor, con alcance global para consultar todas las sedes y técnicos como Administrador. Se conserva la concesión específica de `repuestos.accesos_pedidos` para cuentas antiguas.
+- Bodega puede editar el Catálogo y exportar Pedidos como Supervisor; su alcance global no concede acceso de mantenimiento ni otros módulos. No asignarle sedes ni incluirlo en roles de asignación. No crear concesiones antiguas automáticamente.
 - Mantener Pedidos vacío hasta conectar su fuente. Al implementar lectura, detalle y exportación de pedidos, exigir el mismo alcance en cada operación del servidor; el contexto de filtros no sustituye esa autorización.
 - Limpiar filtros y caché al cerrar/cambiar sesión. Sin validación del servidor, bloquear los filtros y no reutilizar opciones de otra sesión. Cargar el módulo bajo demanda y compartir la lectura del contexto por un minuto.
 
