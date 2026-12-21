@@ -4,7 +4,7 @@ const path = require("node:path");
 const source = path.resolve(__dirname, "../catalogo");
 const destination = path.join(__dirname, "contenido/catalogo");
 fs.mkdirSync(destination, { recursive: true });
-for (const name of ["catalogo.html", "cambiar-clave.html", "index.html", "supabase-auth.js", "IMG", "equipos", "catalogo-assets"]) {
+for (const name of ["catalogo.html", "cambiar-clave.html", "index.html", "supabase-auth.js", "tema-estandar.css", "IMG", "equipos", "catalogo-assets"]) {
   fs.cpSync(path.join(source, name), path.join(destination, name), { recursive: true });
 }
 for (const file of fs.readdirSync(path.join(source, "marcas"), { recursive: true, withFileTypes: true })) {

@@ -1,0 +1,85 @@
+/*
+ * Estándar visual Smart Fit para Catálogo.
+ * Selección del tema: html[data-catalog-theme="dark"|"light"].
+ * Componentes usan los tokens compartidos; reglas propias de cada vista
+ * viven en su hoja de estilos y deben conservar estos tokens.
+ */
+:root {
+  color-scheme: dark;
+  --bg: #101116;
+  --surface: #191b22;
+  --surface2: #22252e;
+  --line: #343743;
+  --yellow: #ffb51b;
+  --blue: #62b8ff;
+  --text: #f4f5f7;
+  --muted: #a6a9b4;
+  --catalog-dialog-backdrop: rgb(5 6 11 / 85%);
+  --catalog-skeleton-base: #41434b;
+  --catalog-skeleton-border: #50535d;
+  --catalog-skeleton-plan-part: #e1e2e4;
+  --catalog-skeleton-plan-outline: #d0d1d4;
+}
+
+html[data-catalog-theme="dark"] {
+  color-scheme: dark;
+}
+
+html[data-catalog-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f4f4;
+  --surface: #fff;
+  --surface2: #ededed;
+  --line: #d4d4d4;
+  --text: #171717;
+  --muted: #555;
+  --catalog-dialog-backdrop: rgb(23 23 23 / 38%);
+  --catalog-skeleton-base: #afb2b7;
+  --catalog-skeleton-border: #a2a5aa;
+  --catalog-skeleton-plan-part: #afb2b7;
+  --catalog-skeleton-plan-outline: #8d9198;
+}
+
+html[data-catalog-theme] body {
+  color: var(--text);
+  background-color: var(--bg);
+}
+
+html[data-catalog-theme] .ref-dialog::backdrop {
+  background: var(--catalog-dialog-backdrop);
+  backdrop-filter: blur(3px);
+}
+
+.catalog-tooltip {
+  position: fixed;
+  z-index: 20000;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface2);
+  color: var(--text);
+  box-shadow: 0 5px 16px rgb(0 0 0 / 22%);
+  font: 12px/1.35 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 100ms ease;
+}
+
+.catalog-tooltip.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+html[data-catalog-theme="light"] .catalog-tooltip {
+  border-color: #171717;
+  background: #fff;
+  color: #171717;
+  box-shadow: 0 5px 16px rgb(0 0 0 / 18%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catalog-tooltip { transition: none; }
+}
