@@ -72,3 +72,10 @@ Aplica la [regla de rendimiento del proyecto](.cursor/rules/rendimiento.mdc) en 
 - Si falla una comprobación, un job o la verificación en la URL, informa el punto exacto y no marques la publicación como exitosa ni inicies un release adicional sin revisar el fallo.
 - Para cada nueva compilación o publicación del instalador de Catálogo, aplica la comprobación de versión estable y auditoría de dependencias descrita en `catalogo/AGENTS.md`. No publiques el instalador si la auditoría no pudo consultarse o si conserva vulnerabilidades conocidas sin una mitigación compatible comprobada.
 
+
+
+## Compatibilidad de actualización automática de Mantención para Windows
+
+- El instalador de Mantención consulta GitHub Releases con el canal `mantenimiento` y descarga el manifiesto `mantenimiento.yml`. Mantén igual el proveedor, repositorio y canal en el cliente antiguo y el paquete nuevo.
+- Las etiquetas de las versiones beta deben expresar el canal en SemVer, por ejemplo `0.0.7-mantenimiento.0`. No uses una etiqueta numérica simple como `0.0.6`: electron-updater extrae el identificador de canal del sufijo SemVer y la versión antigua descartará una etiqueta que no coincida, aunque la publicación exista y tenga manifiesto.
+- Antes de anunciar la actualización, comprueba que la versión instalada ya incluya el cliente de actualización y que el release nuevo publique la misma versión/canal en `mantenimiento.yml`, el instalador, su `.blockmap` y SHA-256. Valida la detección desde una instalación anterior; si no hay equipo de prueba, declara esa comprobación pendiente y proporciona el instalador directo.
