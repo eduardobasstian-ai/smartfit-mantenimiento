@@ -9,6 +9,15 @@ function createUpdates({ app, ipcMain, getWindow, dialog, loadUpdater, timers = 
   let state = { stage: "idle" };
   let lastProgress = 0;
 
+  function handleUpdaterFailure(error) {
+    console.warn("No se pudo consultar ahora el canal de actualizaciones de Mantenimiento SmartFit; se volverá a intentar automáticamente.", error?.message || error);
+    if (state.stage === "downloading") {
+      publish({ stage: "available", version: state.version, message: "No se pudo descargar. Puedes reintentar." });
+    } else if (!["available", "ready"].includes(state.stage)) {
+      publish({ stage: "idle" });
+    }
+  }
+
   const publish = next => {
     state = next;
     const window = getWindow();
@@ -44,9 +53,7 @@ function createUpdates({ app, ipcMain, getWindow, dialog, loadUpdater, timers = 
     });
     updater.on("update-downloaded", info => publish({ stage: "ready", version: info.version }));
     updater.on("error", error => {
-      console.error("No se pudo comprobar o descargar una actualización de Mantenimiento SmartFit:", error);
-      if (state.stage === "downloading") publish({ stage: "available", version: state.version, message: "No se pudo descargar. Puedes reintentar." });
-      else publish({ stage: "error", message: "No se pudo comprobar si hay actualizaciones. Comprueba la conexión e inténtalo de nuevo." });
+      handleUpdaterFailure(error);
     });
     return updater;
   }
@@ -54,8 +61,7 @@ function createUpdates({ app, ipcMain, getWindow, dialog, loadUpdater, timers = 
   async function check() {
     if (!app.isPackaged || checking || ["downloading", "ready"].includes(state.stage)) return checking;
     checking = Promise.resolve().then(() => getUpdater().checkForUpdates()).catch(error => {
-      console.error("Falló la consulta del canal de actualizaciones de Mantenimiento SmartFit:", error);
-      publish({ stage: "error", message: "No se pudo comprobar si hay actualizaciones. Comprueba la conexión e inténtalo de nuevo." });
+      handleUpdaterFailure(error);
     }).finally(() => { checking = null; });
     return checking;
   }
