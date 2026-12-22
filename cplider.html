@@ -676,7 +676,7 @@
   <script src="photo-watermark.js?v=20261123-photo-watermark-7"></script>
   <script src="supabase-data.js?v=20261210-utf8"></script>
   <script src="machine-detail-photos.js?v=3"></script>
-  <script src="pdf-report.js?v=20261123-page-fit-1"></script>
+  <script src="pdf-report.js?v=20261221-pdf-image-1"></script>
   <script src="EQU/other-catalogs.js?v=20261026-ubian-rack"></script>
   <script src="inventory-export.js?v=20261107-pdf-export-fix-1"></script>
   <script>
@@ -2509,7 +2509,7 @@
         }
         leaderTicketDraft = { recordKey: currentMachine.recordKey, title: "", description: "" };
         maintenanceImages = [];
-        window.alert(`Ticket ${ticket.ticketNumber} registrado.`);
+        window.SmartFitUiFeedback.showSaveSuccess("Ticket registrado exitosamente.");
         renderMachineDetail(currentMachine);
       } else if (event.target.id === "machineMaintenanceForm") {
         event.preventDefault();
@@ -2768,3 +2768,4 @@
   </script>
 </body>
 </html>
+

@@ -990,7 +990,7 @@
     </div>
   </div>
   <script src="record-photo-carousel.js?v=20261119-infrastructure-gallery-1"></script>
-  <script src="infrastructure-reports.js?v=20261210-reintento-tecnico-1"></script>
+  <script src="infrastructure-reports.js?v=20261221-pdf-image-1"></script>
   <script src="infrastructure-technician.js?v=20261210-reintento-tecnico-1"></script>
 
   <div class="ticket-modal-backdrop" id="supervisorTicketModal" hidden>
@@ -1019,7 +1019,7 @@
   <script src="photo-watermark.js?v=20261123-photo-watermark-7"></script>
   <script src="supabase-data.js?v=20261210-sesion-estricta-1"></script>
   <script src="machine-detail-photos.js?v=3"></script>
-  <script src="pdf-report.js?v=20261123-page-fit-1"></script>
+  <script src="pdf-report.js?v=20261221-pdf-image-1"></script>
   <script src="inspection-reports.js?v=20261119-pdf-full-page-1"></script>
   <script src="EQU/matrix-catalog.js"></script>
   <script src="EQU/booty-catalog.js"></script>
@@ -4396,7 +4396,7 @@
       document.dispatchEvent(new CustomEvent("smartfit:form-draft-clear", { detail: { key: event.target.dataset.smartfitDraftKey } }));
       supervisorTicketDraft = { recordKey: "", title: "", description: "" };
       supervisorTicketImages = [];
-      window.alert(`Ticket ${ticket.ticketNumber} registrado.`);
+      window.SmartFitUiFeedback.showSaveSuccess("Ticket registrado exitosamente.");
       renderSupervisorTickets();
     });
     $("supervisorMenu").addEventListener("click", event => {
@@ -4983,7 +4983,7 @@
           try { localStorage.setItem("smartfit.inspection.records.changed.v1", String(Date.now())); } catch (error) {}
           window.dispatchEvent(new CustomEvent("smartfit:inspection-records-changed"));
           await refreshSharedInspectionRecords();
-          window.alert("Inspección enviada y guardada correctamente.");
+          window.SmartFitUiFeedback.showSaveSuccess("Inspección guardada exitosamente.");
           renderInspectionBrandsList();
         } catch (error) {
           button.disabled = false;
@@ -5481,4 +5481,5 @@
   </script>
 </body>
 </html>
+
 

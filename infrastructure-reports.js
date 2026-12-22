@@ -206,7 +206,7 @@
           article .fields{gap:1mm 4mm}
           article h3{font-size:9pt;margin:2mm 0 1mm;border-bottom:1px solid #ccd0d4}
           table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:3mm;font-size:8.5pt}th,td{padding:1.5mm;border:1px solid #bbb;text-align:left;vertical-align:top}thead{display:table-header-group}tr{break-inside:avoid}
-        </style></head><body>${body}<script>window.addEventListener('load',()=>{window.opener?.SmartFitPdfReport?.attach(window);window.print()});<\/script></body></html>`);
+        </style></head><body>${body}<script>window.addEventListener('load',async()=>{await window.opener?.SmartFitPdfReport?.attach(window);window.print()});<\/script></body></html>`);
         popup.document.close();
       } catch (error) { popup?.close(); global.alert(error.message || "No se pudo generar el informe."); }
     }
@@ -266,4 +266,5 @@
 
   global.SmartFitInfrastructureReports = { mount };
 })(window);
+
 
