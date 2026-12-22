@@ -19,7 +19,7 @@ let action;
 function paint(next) {
   if (!next || !panel) return;
   state = next;
-  if (state.stage === "idle") {
+  if (["idle", "error"].includes(state.stage)) {
     panel.hidden = true;
     return;
   }
@@ -29,23 +29,17 @@ function paint(next) {
     ? "Actualización lista"
     : state.stage === "downloading"
       ? "Descargando actualización"
-      : state.stage === "error"
-        ? "No se pudo revisar actualizaciones"
-        : "Actualización disponible";
+      : "Actualización disponible";
   message.textContent = state.stage === "downloading"
     ? `${state.percent || 0} % · Puedes seguir trabajando.`
     : state.stage === "ready"
       ? `Mantenimiento SmartFit Beta ${version} ya se descargó. Reinicia para instalarla.`
-      : state.stage === "error"
-        ? (state.message || "Comprueba tu conexión e inténtalo de nuevo.")
-        : `Mantenimiento SmartFit ya tiene disponible la Beta ${version}. Descárgala para actualizar la aplicación.`;
+      : state.message || `Mantenimiento SmartFit ya tiene disponible la Beta ${version}. Descárgala para actualizar la aplicación.`;
   action.textContent = state.stage === "ready"
     ? "Reiniciar y actualizar"
     : state.stage === "downloading"
       ? "Descargando…"
-      : state.stage === "error"
-        ? "Reintentar"
-        : "Descargar actualización";
+      : "Descargar actualización";
   action.disabled = state.stage === "downloading";
   panel.hidden = false;
 }
@@ -71,7 +65,7 @@ window.addEventListener("DOMContentLoaded", () => {
   close.setAttribute("aria-label", "Cerrar aviso");
   close.onclick = () => { panel.hidden = true; };
   action.onclick = () => {
-    const method = state.stage === "ready" ? "install" : state.stage === "error" ? "check" : "download";
+    const method = state.stage === "ready" ? "install" : "download";
     ipcRenderer.invoke(`mantenimiento-updates:${method}`).catch(() => {});
   };
   panel.append(title, message, action, close);
@@ -80,7 +74,7 @@ window.addEventListener("DOMContentLoaded", () => {
   ipcRenderer.invoke("mantenimiento-updates:get").then(paint).catch(() => {});
   ipcRenderer.invoke("mantenimiento-updates:check").catch(() => {});
   const reminder = setInterval(() => {
-    if (!document.hidden && ["available", "ready", "error"].includes(state.stage)) panel.hidden = false;
+    if (!document.hidden && ["available", "ready"].includes(state.stage)) panel.hidden = false;
   }, REMIND_EVERY);
   window.addEventListener("beforeunload", () => clearInterval(reminder), { once: true });
 });
