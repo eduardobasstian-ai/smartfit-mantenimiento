@@ -25,7 +25,10 @@ jobs:
           $version = (Get-Content mantenimiento-desktop/package.json | ConvertFrom-Json).version
           $branchVersion = ($env:GITHUB_REF_NAME -split '/')[-1]
           if ($branchVersion -ne $version) { throw 'La rama debe terminar con la versión exacta del aplicativo.' }
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-fund
+        working-directory: mantenimiento-desktop
+      - name: Auditar dependencias del instalador
+        run: npm audit --audit-level=moderate
         working-directory: mantenimiento-desktop
       - run: npm run build
         working-directory: mantenimiento-desktop
