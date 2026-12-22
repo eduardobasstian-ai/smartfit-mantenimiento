@@ -1,6 +1,6 @@
 {
   "name": "smartfit-catalogo-desktop",
-  "version": "0.1.28-beta.1",
+  "version": "0.1.29-beta.2",
   "description": "Beta de escritorio del catálogo de repuestos SmartFit",
   "author": "SmartFit",
   "private": true,
@@ -61,7 +61,7 @@
   },
   "devDependencies": {
     "electron": "45.4.1",
-    "electron-builder": "26.18.0",
+    "electron-builder": "26.18.1",
     "flag-icons": "7.9.0"
   },
   "dependencies": {
@@ -74,6 +74,8 @@
     },
     "electron-updater": {
       "semver@^7.6.3": "^7.8.6"
-    }
+    },
+    "minimatch": "^11.0.21",
+    "plist": "^5.0.1"
   }
 }

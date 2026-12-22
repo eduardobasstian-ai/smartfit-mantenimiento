@@ -28,4 +28,47 @@ Aplica la [regla de rendimiento del proyecto](.cursor/rules/rendimiento.mdc) en 
 - Solo después de confirmar el guardado remoto muestra un mensaje breve, específico para la acción y sin encabezado de origen del navegador (por ejemplo, «Vista guardada exitosamente.», «Inspección guardada exitosamente.» o «Ticket registrado exitosamente.»). Si el guardado quedó local o pendiente de sincronizar, informa ese estado con claridad; nunca lo presentes como confirmado por Supabase.
 - No cambies la composición visual de los informes ni otras pantallas al aplicar esta regla. Los cambios de presentación se limitan al aviso de éxito solicitado.
 
+## Copia de referencia de Catálogo
+
+- La fuente canónica de las reglas de Catálogo es `catalogo/AGENTS.md`.
+- Mantén una copia exacta en `AGENTS catálogo.md` y otra en `android-app/AGENTS catálogo.md`. Cada vez que se modifique `catalogo/AGENTS.md`, sincroniza ambas copias en el mismo cambio y comprueba que sus SHA-256 sean iguales al de la fuente.
+- No edites las copias por separado ni extraigas reglas de ellas directamente a las reglas generales o Android. Las reglas se incorporan a esos archivos solo cuando el usuario lo solicite.
+
+## Telemetría y diagnóstico de consumo
+
+- Analiza por separado **log ingestion** (eventos que llegan) y **log query** (eventos que se leen o consultan). Un aumento de consultas no demuestra que haya aumentado la ingesta.
+- Al comparar métricas, registra proyecto, entorno, periodo, zona horaria, filtros, cuota y hora de actualización. Compara periodos equivalentes e identifica la fuente del pico antes de atribuir causas.
+- Usa los paneles o API del proveedor para confirmar valores. No infieras bytes, egreso o número de usuarios cuando el origen no los informe.
+- En Sentry, conserva datos personales mínimos, separa desarrollo y producción, filtra pruebas automatizadas y comprueba que el evento llegó al proyecto/entorno esperado antes de afirmar que la superficie está monitoreada.
+
+## Comprobaciones funcionales y permisos por rol
+
+- Antes de publicar, comprueba los flujos y los permisos de Administrador, Supervisor, Técnico, Líder, Coordinador y Bodega en cada plataforma donde ese rol exista. Usa la matriz de permisos vigente del proyecto; no infieras ni amplíes permisos por semejanza con otro rol.
+- Para cada rol comprueba inicio de sesión, vistas autorizadas, datos dentro de su alcance y rechazo de operaciones o datos fuera de alcance. Verifica la autorización en Supabase/RLS o en el servicio del servidor; ocultar un botón no cuenta como control de acceso.
+- Usa cuentas de prueba en el entorno de prueba. Crea cuentas solo con instrucción expresa del usuario y en el entorno de prueba; nunca uses credenciales de producción ni incluyas claves o datos sensibles en registros, informes o capturas.
+- Para el bloqueo de acceso, aplica también la regla de Seguridad del inicio de sesión: valida cinco rechazos, el rechazo posterior, restablecimiento por administrador y acceso con clave temporal en cada plataforma pertinente.
+
+## Cambios y comprobaciones de Supabase
+
+- Mantén el SQL en `supabase/migrations` y sigue `supabase/SETUP.md` y `supabase/sql`. Antes de cambiar, revisa esquema, dependencias, funciones, RLS, grants y compatibilidad con los clientes.
+- Antes de ejecutar una migración, confirma el proyecto y el entorno destino y revisa si contiene operaciones destructivas, repetibles o dependientes de otra migración. No edites el esquema remoto manualmente ni vuelvas a modificar una migración aplicada.
+- Ejecuta SQL únicamente por el flujo autorizado para esa tarea (CLI, MCP disponible o SQL Editor bajo indicación del usuario). La aprobación para editar código no autoriza por sí sola una migración remota.
+- Después de ejecutar, comprueba el historial de migraciones, el esquema resultante, políticas y grants; valida lecturas y escrituras permitidas y rechazadas con los roles afectados. Sin evidencia del destino real, describe la migración como local o pendiente, nunca como aplicada.
+
+## Comprobaciones visuales y de rendimiento
+
+- Antes y después de un cambio de rendimiento, repite los mismos recorridos con igual viewport y dispositivo cuando sea posible. Registra duración, solicitudes, bytes, caché y errores; separa mediciones reales de simulaciones.
+- Usa Playwright para repetir los flujos y comprobar capturas, consola, red, navegación, formularios, foco/teclado, estados de carga, scroll y comportamiento responsive en móvil y escritorio. Activa `window.__SMARTFIT_AUTOMATED_TEST__ = true` antes de navegar cuando el proyecto lo contemple y bloquea el envío de telemetría de prueba.
+- Usa Chrome DevTools para contrastar red, caché, renderizado y rendimiento. Usa Sentry para errores y rendimiento de producción solo cuando el conector esté disponible y los datos correspondan al entorno correcto.
+- Si falta MCP, herramienta, cuenta, dispositivo o dato de producción, declara esa limitación y limita la conclusión a las comprobaciones ejecutadas. No declares el flujo visual o funcional como exitoso por una mera inspección del código.
+- No alteres la composición visual fuera del alcance pedido. Los cambios de interfaz deben pasar sus comprobaciones visuales en tamaños y roles pertinentes.
+
+## Respaldo y publicación en GitHub
+
+- Antes de modificar archivos de producción o publicar, crea una copia fechada de los archivos afectados y verifica sus SHA-256. Revisa `git diff --check`, el diff final y las pruebas pertinentes.
+- Publica solo con solicitud expresa. Confirma la rama y el estado remoto antes de actualizarla; prepara y sube únicamente las rutas autorizadas, nunca uses `git add .` en este repositorio.
+- Para GitHub Pages, exige que el respaldo anterior y todos los jobs de compilación y despliegue terminen correctamente. Después abre la URL publicada y verifica que entregue la versión esperada y sus recursos actualizados.
+- Distingue los destinos: Pages actualiza la web y las apps que cargan esas páginas remotas; una APK con recursos locales requiere empaquetarse y publicarse por separado. El instalador de Mantenimiento para Windows usa su flujo de release/versionado propio. No afirmes que esos paquetes se actualizaron si no se generaron y verificaron.
+- Si falla una comprobación, un job o la verificación en la URL, informa el punto exacto y no marques la publicación como exitosa ni inicies un release adicional sin revisar el fallo.
+- Para cada nueva compilación o publicación del instalador de Catálogo, aplica la comprobación de versión estable y auditoría de dependencias descrita en `catalogo/AGENTS.md`. No publiques el instalador si la auditoría no pudo consultarse o si conserva vulnerabilidades conocidas sin una mitigación compatible comprobada.
 
