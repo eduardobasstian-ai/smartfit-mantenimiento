@@ -54,7 +54,7 @@
       </section>
       <section class="view" id="reportsView" hidden>
         <header class="heading"><div><div class="eyebrow">Seguimiento técnico</div><h1>Eventos e informes</h1><p class="description">Consulta los informes de eventos registrados por los técnicos de tus sedes y expórtalos en PDF.</p></div></header>
-        <div class="alert" id="inspectionAccessNote">La política RLS actual de Supabase todavía no permite al rol Coordinador leer eventos. El panel ya respeta el alcance por sede; para mostrar informes reales habrá que habilitar una política de solo lectura para sedes asignadas. No se modificaron las políticas ni los datos de Supabase.</div>
+        <div class="alert" id="inspectionAccessNote" hidden></div>
         <section class="card">
           <div class="toolbar"><div class="filters"><select class="control" id="filterSite" aria-label="Filtrar por sede"><option value="*">Todas mis sedes</option></select><select class="control" id="filterTechnician" aria-label="Filtrar por técnico"><option value="*">Todos los técnicos</option></select><select class="control" id="filterStatus" aria-label="Filtrar por estado"><option value="*">Todos los estados</option></select><input class="control search" id="filterSearch" type="search" placeholder="Buscar evento, sector o hallazgo..."></div><button class="button primary" id="exportReport" type="button">Descargar informe PDF</button></div>
           <div class="toolbar"><span class="muted" id="resultCount">0 informes</span></div>
@@ -326,4 +326,5 @@
   </script>
 </body>
 </html>
+
 
