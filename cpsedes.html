@@ -3437,8 +3437,7 @@
       if (!currentSite) return;
       if (returnTo === "machine") captureMaintenanceDraft();
       requestReturnTo = returnTo;
-      const localEquipmentRequest = returnTo === "machine";
-      const requestUrl = new URL(localEquipmentRequest ? "solicitud-repuestos-local.html" : PARTS_REQUEST_URL, window.location.href);
+      const requestUrl = new URL(PARTS_REQUEST_URL);
       requestUrl.searchParams.set("sede", currentSite.name || "");
       requestUrl.searchParams.set("sedeId", currentSite.id || "");
       requestUrl.searchParams.set("tecnico", user.name || "");
@@ -3469,9 +3468,8 @@
       $("siteGrid").className = "parts-request-view";
       $("siteGrid").innerHTML = `
         <iframe class="parts-request-frame" id="partsRequestFrame" title="Solicitud de repuestos" src="${escapeHtml(requestUrl.href)}" referrerpolicy="no-referrer" loading="eager"></iframe>
-        ${localEquipmentRequest ? `<div class="parts-request-actions" aria-label="Acciones del pedido"><button type="button" data-parts-action="clearSelection" disabled>Limpiar selección</button><span aria-hidden="true"></span><button type="button" data-parts-action="addOrder" disabled>＋ Agregar al pedido</button><button type="button" data-parts-action="saveDraft" disabled>Guardar borrador</button></div>` : ""}
-        <p class="parts-request-note">${localEquipmentRequest ? "Vista local de prueba: los borradores y el pedido se guardan solo en este dispositivo; todavía no se envían a Supabase." : `Si la solicitud no carga dentro de esta ventana o no reconoce la sede y el técnico, <a href="${escapeHtml(requestUrl.href)}" target="_blank" rel="noopener noreferrer">ábrela en una pestaña nueva</a>. El sitio externo debe permitir la vista integrada y leer estos datos desde la URL.`}</p>
-        ${localEquipmentRequest ? "" : `<div><button class="back-button" type="button" data-close-parts-request>${returnTo === "machine" ? "← Volver a ficha" : "← Volver a marcas"}</button></div>`}`;
+        <p class="parts-request-note">Si la solicitud no carga dentro de esta ventana o no reconoce la sede y el técnico, <a href="${escapeHtml(requestUrl.href)}" target="_blank" rel="noopener noreferrer">ábrela en una pestaña nueva</a>. El sitio externo debe permitir la vista integrada y leer estos datos desde la URL.</p>
+        <div><button class="back-button" type="button" data-close-parts-request>${returnTo === "machine" ? "← Volver a ficha" : "← Volver a marcas"}</button></div>`;
     }
 
     function closePartsRequest() {
