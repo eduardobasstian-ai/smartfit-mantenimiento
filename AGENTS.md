@@ -45,8 +45,18 @@ Aplica la [regla de rendimiento del proyecto](.cursor/rules/rendimiento.mdc) en 
 
 - Antes de publicar, comprueba los flujos y los permisos de Administrador, Supervisor, Técnico, Líder, Coordinador y Bodega en cada plataforma donde ese rol exista. Usa la matriz de permisos vigente del proyecto; no infieras ni amplíes permisos por semejanza con otro rol.
 - Para cada rol comprueba inicio de sesión, vistas autorizadas, datos dentro de su alcance y rechazo de operaciones o datos fuera de alcance. Verifica la autorización en Supabase/RLS o en el servicio del servidor; ocultar un botón no cuenta como control de acceso.
-- Usa cuentas de prueba en el entorno de prueba. Crea cuentas solo con instrucción expresa del usuario y en el entorno de prueba; nunca uses credenciales de producción ni incluyas claves o datos sensibles en registros, informes o capturas.
+- Usa cuentas de prueba en el entorno de prueba y crea cuentas solo con instrucción expresa. Para la validación real de kilometraje autorizada por el usuario, limita las operaciones a registros artificiales creados para ese fin en `SEDE PRUEBA`; nunca uses credenciales ni datos ajenos a la prueba, ni incluyas claves o datos sensibles en registros, informes o capturas.
 - Para el bloqueo de acceso, aplica también la regla de Seguridad del inicio de sesión: valida cinco rechazos, el rechazo posterior, restablecimiento por administrador y acceso con clave temporal en cada plataforma pertinente.
+
+## Kilometraje y solicitudes de repuestos (Mantención)
+
+- El Técnico registra kilometraje y permanece como técnico responsable. El Supervisor asignado a la sede puede modificar y eliminar el registro; Administración conserva sus permisos administrativos. No concedas esas acciones a Técnico, Líder, Coordinador ni Bodega por similitud de rol.
+- Una edición de un registro existente debe usar `UPDATE`/`PATCH` por el ID remoto, no `upsert`: el `INSERT` RLS exige que `registered_by` sea la sesión actual y puede rechazar a un Supervisor que modifica un registro creado por un Técnico. Conserva la atribución original y al técnico responsable; guarda por separado identidad/rol/fecha de la última modificación.
+- Las altas nuevas deben guardar como `registered_by` al actor autenticado. El responsable técnico se guarda en `technician_id`/`technician_name`, separado de quién efectuó el alta.
+- Una eliminación se considera confirmada solo si Supabase devuelve al menos una fila borrada. Si RLS o la red impiden confirmarla, conserva el cambio en la cola pendiente, informa que falta confirmación y no muestres éxito. Tras sincronizar, vuelve a hidratar y comprueba que el registro borrado ya no aparece.
+- Mantén autorización remota y alcance de sede: RLS debe permitir UPDATE/DELETE a Administración y al Supervisor que tenga esa sede asignada, y denegarlos a los demás roles. Antes de cambiar políticas, inspecciona el esquema y las políticas remotas; no pruebes borrados sobre registros ajenos a la prueba.
+- La solicitud de repuestos validada desde la vista local conserva su ruta actual y el contexto de sede/técnico/equipo. Trátala como flujo de Mantención; no cambies ni publiques el producto o el catálogo de Catálogo. Verifica por separado que el portal abre y que la navegación de regreso mantiene la ficha.
+- Para validar el flujo real autorizado, crea un kilometraje artificial en `SEDE PRUEBA` con Técnico, edítalo con el Supervisor asignado y confirma que sigue atribuido al técnico y muestra al Supervisor como última persona que modificó; luego elimina ese mismo registro de prueba y verifica el borrado remoto. No uses datos ajenos a la prueba.
 
 ## Cambios y comprobaciones de Supabase
 
